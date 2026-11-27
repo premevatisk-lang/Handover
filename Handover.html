@@ -15,6 +15,7 @@
   --bg:#F1F4F3;--surface:#FFFFFF;--surface-2:#E7ECEA;--fg:#16201D;--muted:#58675F;--line:#D3DBD7;
   --accent:#2B4C8F;--accent-fg:#FFFFFF;
   --ok:#1D7658;--ok-fg:#FFFFFF;--warn:#A05F00;--warn-fg:#FFFFFF;
+  --bad:#B3261E;--bad-fg:#FFFFFF;--bill:#6B3FA0;--bill-fg:#FFFFFF;--nobill:#4A5560;--nobill-fg:#FFFFFF;
   --font-body:"IBM Plex Sans Thai",system-ui,"Noto Sans Thai",sans-serif;
   --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
@@ -22,14 +23,14 @@
   :root:not([data-theme="light"]){
     --bg:#0F1513;--surface:#171F1C;--surface-2:#222C28;--fg:#E6EEEA;--muted:#9BAAA3;--line:#2E3B36;
     --accent:#9DB9F2;--accent-fg:#0F1513;
-    --ok:#46BC92;--ok-fg:#0B1512;--warn:#EBAA45;--warn-fg:#17110A;
+    --ok:#46BC92;--ok-fg:#0B1512;--warn:#EBAA45;--warn-fg:#17110A;--bad:#F08A82;--bad-fg:#2A0B08;--bill:#C3A6F0;--bill-fg:#1A0F2B;--nobill:#8D99A3;--nobill-fg:#10161A;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0F1513;--surface:#171F1C;--surface-2:#222C28;--fg:#E6EEEA;--muted:#9BAAA3;--line:#2E3B36;
   --accent:#9DB9F2;--accent-fg:#0F1513;
-  --ok:#46BC92;--ok-fg:#0B1512;--warn:#EBAA45;--warn-fg:#17110A;
+  --ok:#46BC92;--ok-fg:#0B1512;--warn:#EBAA45;--warn-fg:#17110A;--bad:#F08A82;--bad-fg:#2A0B08;--bill:#C3A6F0;--bill-fg:#1A0F2B;--nobill:#8D99A3;--nobill-fg:#10161A;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -57,7 +58,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .btn.armed{background:var(--warn);border-color:var(--warn);color:var(--warn-fg)}
 .add{min-height:48px;width:100%;border:1px dashed var(--muted);background:transparent;color:var(--accent);border-radius:10px;font-weight:600}
 .add:hover{background:var(--surface)}
-.add-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.add-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .code-f{max-width:260px}
 .code-f input{font-family:var(--font-mono);font-weight:600;font-variant-numeric:tabular-nums}
 .link{border:0;background:none;color:var(--accent);padding:6px 0;text-decoration:underline;text-underline-offset:3px;font-size:13px}
@@ -92,6 +93,26 @@ textarea{resize:vertical;line-height:1.45}
   .grid{grid-template-columns:1.2fr 1.9fr 2fr .7fr}
 }
 
+.seg button[data-pay="paid"],.seg button[data-bill="1"]{font-weight:600}
+.seg button[data-pay="paid"]{color:var(--ok)}
+.seg button[data-pay="unpaid"]{color:var(--bad)}
+.seg button[data-bill="1"]{color:var(--bill)}
+.seg button[data-bill="0"]{color:var(--nobill)}
+.seg button[data-pay="paid"][aria-pressed="true"]{background:var(--ok);color:var(--ok-fg)}
+.seg button[data-pay="unpaid"][aria-pressed="true"]{background:var(--bad);color:var(--bad-fg)}
+.seg button[data-bill="1"][aria-pressed="true"]{background:var(--bill);color:var(--bill-fg)}
+.seg button[data-bill="0"][aria-pressed="true"]{background:var(--nobill);color:var(--nobill-fg)}
+.seg button:disabled{opacity:.55;cursor:not-allowed}
+input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
+.grid.man{grid-template-columns:minmax(0,1fr)}
+@media (min-width:700px){.grid.man{grid-template-columns:1.3fr 2.4fr .7fr}}
+.rl{display:grid;gap:8px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:start}
+.rsel{display:grid;gap:6px;min-width:0}
+.tog{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:500;white-space:nowrap}
+.tog[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.pill{margin-left:auto;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.lock{margin:0;color:var(--muted);font-size:13px}
 /* rooms */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
 .panel-h{display:flex;align-items:center;gap:8px}
@@ -155,11 +176,10 @@ textarea{resize:vertical;line-height:1.45}
   </header>
 
   <section aria-labelledby="h-res">
-    <div class="sec-h"><h2 id="h-res">Reservation</h2><p class="hint">จองมาวันนี้ ก๊อปข้อความมาวางในช่อง ระบบเรียงให้เอง</p></div>
+    <div class="sec-h"><h2 id="h-res">Reservation</h2><p class="hint">จองมาวันนี้ ก๊อปข้อความมาวางได้เลย ระบบตรวจประเภทการจองให้เอง</p></div>
     <div id="custList"></div>
     <div class="add-row">
-      <button type="button" class="add" id="addCust">+ จองปกติ</button>
-      <button type="button" class="add" id="addAsc">+ จองจาก Ascend</button>
+      <button type="button" class="add" id="addCust">+ เพิ่มการจอง</button>
     </div>
   </section>
 
@@ -240,7 +260,9 @@ textarea{resize:vertical;line-height:1.45}
     '🧾 บิล: ต้องการบิลในนามบริษัท',
     '🏨 รายละเอียด:',
     '1. ห้องมาตรฐาน เตียงใหญ่ (Standard Queen) (ชั้น 2)',
-    '    └ พัก 1 ท่าน'
+    '    └ พัก 2 ท่าน (+เตียงเสริม)',
+    '2. ห้องมาตรฐาน เตียงใหญ่ (Standard Queen) (ชั้น 2)',
+    '    └ พัก 2 ท่าน'
   ].join('\n');
 
   /* ---------- date helpers ---------- */
@@ -264,6 +286,13 @@ textarea{resize:vertical;line-height:1.45}
     return par ? par.join(' ') : s;
   }
 
+  var EXB = '(+เตียงเสริม)';
+  var ROOM_TYPES = ['(Standard Queen) (ชั้น 2)', '(Deluxe Twin) (ชั้น 1)', 'Standard Double Room (ชั้น 2)', 'Standard Double'];
+  var MON = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  function isoOf(s){ var p = dparts(s); return p ? p.y + '-' + pad(p.m) + '-' + pad(p.d) : ''; }
+  function fromISO(v){ var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  function addDay(s, n){ var p = dparts(s); if (!p) return ''; var d = new Date(Date.UTC(p.y, p.m-1, p.d+n)); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth()+1) + '/' + d.getUTCFullYear(); }
+
   /* ---------- booking parser ---------- */
   function parseBooking(t){
     var g = function(re){ var m = t.match(re); return m ? m[1].trim() : ''; };
@@ -276,9 +305,11 @@ textarea{resize:vertical;line-height:1.45}
     var rooms = [];
     var i = t.indexOf('รายละเอียด');
     if (i >= 0) {
-      var re = /^\s*\d+[.)]\s*(.+)$/gm, m;
-      var rest = t.slice(i);
-      while ((m = re.exec(rest)) !== null) rooms.push(shortRoom(m[1]));
+      t.slice(i).split(/\r?\n/).forEach(function(ln){
+        var m = ln.match(/^\s*\d+[.)]\s*(.+)$/);
+        if (m) rooms.push(shortRoom(m[1]));
+        else if (rooms.length && /เตียงเสริม|extra\s*bed/i.test(ln) && !/ไม่(มี|รับ|เอา|ต้องการ)?\s*เตียงเสริม/.test(ln) && rooms[rooms.length-1].indexOf(EXB) < 0) rooms[rooms.length-1] += ' ' + EXB;
+      });
     }
     if (!n) n = diffNights(cin, cout);
     var bill = /ต้องการ|บริษัท|ใบกำกับ|ออก/.test(billTxt) && !/ไม่\s*(ต้อง|มี|ออก)/.test(billTxt);
@@ -313,24 +344,54 @@ textarea{resize:vertical;line-height:1.45}
     var paid = /paid|success|complete/i.test(pt) && !/unpaid|pending/i.test(pt);
     return { code: code, name: name, cin: cin, cout: cout, nights: diffNights(cin, cout), rooms: ascendRoom(tk[dIdx[0] - 1]), pay: paid ? 'paid' : 'unpaid', bill: false };
   }
-  /* try the chosen type first, then the other one, so a mixed-up paste still works */
+  /* Thai Tour "Confirm Booking": "Check-In : Wed 21 Oct 26" -> 21/10/2026 */
+  function thDate(v){
+    var m = String(v || '').match(/(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{2,4})/);
+    var mo = m && MON[m[2].toLowerCase()];
+    if (!mo) return '';
+    var y = +m[3]; if (y < 100) y += 2000;
+    return pad(+m[1]) + '/' + pad(mo) + '/' + y;
+  }
+  function parseThai(t){
+    if (!/Booking\s*ID/i.test(t)) return null;
+    var g = function(re){ var m = t.match(re); return m ? m[1].trim() : ''; };
+    var code = g(/Booking\s*ID\s*[:：]\s*(\S+)/i), name = g(/Guest\s*name\s*[:：]\s*(.+)/i);
+    var cin = thDate(g(/Check-?\s*In\s*[:：]\s*(.+)/i)), cout = thDate(g(/Check-?\s*Out\s*[:：]\s*(.+)/i));
+    if (!code || !cin) return null;
+    var n = g(/Night\s*[:：]\s*(\d+)/i) || diffNights(cin, cout);
+    var rooms = [], re = /^\s*Room\s*\d+\s*[:：]\s*(.+)$/gim, m;
+    while ((m = re.exec(t)) !== null) {
+      var r = m[1].replace(/\s*[-–]\s*\(\s*[\d,.]+\s*Baht\s*\)\s*$/i, '').replace(/\(\s*Key\s*Deposit[^)]*\)/i, '').replace(/\s+/g, ' ').trim();
+      if (r) rooms.push(r + (/extra\s*bed/i.test(m[1]) ? ' ' + EXB : ''));
+    }
+    return { code: code, name: name, cin: cin, cout: cout, nights: n, rooms: rooms.join('\n'), pay: 'unpaid', bill: false };
+  }
+  var PARSERS = { normal: parseBooking, ascend: parseAscend, thai: parseThai };
+  var TYPE_NAME = { normal: 'จองปกติ', ascend: 'Ascend', thai: 'ไทยทัวร์' };
+  /* auto-detect: every parser must recognise its own signature; exactly one match is accepted */
+  function detect(text){
+    var found = [];
+    ['thai', 'normal', 'ascend'].forEach(function(k){ var p = PARSERS[k](text); if (p) { p.src = k; found.push(p); } });
+    return found.length === 1 ? { p: found[0] } : { err: found.length ? 'amb' : 'none' };
+  }
+  /* try the chosen type first, then the others, so a mixed-up paste still works */
   function parsePaste(text, pref){
-    var tries = pref === 'ascend' ? ['ascend', 'normal'] : ['normal', 'ascend'];
+    var tries = [pref || 'normal'].concat(['normal', 'ascend', 'thai'].filter(function(k){ return k !== pref; }));
     for (var i = 0; i < tries.length; i++) {
-      var p = tries[i] === 'ascend' ? parseAscend(text) : parseBooking(text);
+      var p = PARSERS[tries[i]](text);
       if (p) { p.src = tries[i]; return p; }
     }
     return null;
   }
 
   /* ---------- state ---------- */
-  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
+  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, rl: [], name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
   function sampleState(){
     var c = Object.assign(blank(), parseBooking(SAMPLE), { done: true });
-    return { customers: [c], rooms: {}, names: {}, v: 2, float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], note: '' };
+    return { customers: [c], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], note: '' };
   }
   function freshState(){
-    return { customers: [blank()], rooms: {}, names: {}, v: 2, float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], note: '' };
+    return { customers: [blank()], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], note: '' };
   }
   function load(){
     try {
@@ -339,6 +400,7 @@ textarea{resize:vertical;line-height:1.45}
         var s = JSON.parse(raw);
         if (s && Array.isArray(s.customers) && s.rooms && typeof s.rooms === 'object' && Array.isArray(s.transfers)) {
           if (!s.names || typeof s.names !== 'object') s.names = {};
+          if (!Array.isArray(s.roomTypes)) s.roomTypes = [];
           if (!s.v) {
             s.customers.forEach(function(c){ c.rooms = String(c.rooms || '').split('\n').map(shortRoom).join('\n'); });
             s.v = 2;
@@ -350,44 +412,70 @@ textarea{resize:vertical;line-height:1.45}
     return sampleState();
   }
   var S = load();
+  function learn(str){
+    String(str || '').split('\n').forEach(function(r){
+      r = r.replace(/\s*\(\+เตียงเสริม\)\s*$/, '').trim();
+      if (r && ROOM_TYPES.indexOf(r) < 0 && S.roomTypes.indexOf(r) < 0) S.roomTypes.push(r);
+    });
+  }
+  S.customers.forEach(function(c){ learn(c.rooms); });
+  function catalog(){ return ROOM_TYPES.concat(S.roomTypes); }
+  function syncRooms(c){ c.rooms = (c.rl || []).filter(function(r){ return String(r.t || '').trim(); }).map(function(r){ return r.t.trim() + (r.x ? ' ' + EXB : ''); }).join('\n'); }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   /* ---------- customers ---------- */
   var list = $('#custList');
   function custHTML(c, i){
-    var id = c.id;
-    var rows = Math.max(2, String(c.rooms || '').split('\n').length);
-    var isAsc = c.src === 'ascend';
-    var label = c.name || (isAsc && c.code ? '#' + c.code : '');
+    var id = c.id, src = c.src || 'normal', isAsc = src === 'ascend', isAg = src === 'ascend' || src === 'thai';
+    var locked = c.done && !c.manual, ro = locked ? ' readonly' : '';
+    var label = c.name || (isAg && c.code ? '#' + c.code : '');
     var head = '<div class="cust-head"><h3>ลูกค้า ' + (i + 1) + (label ? ' · <span class="nm">' + esc(label) + '</span>' : '') + '</h3>' +
+      (c.done ? '<span class="pill">' + (c.manual ? 'กรอกเอง' : 'ตรวจพบ: ' + (TYPE_NAME[src] || src)) + '</span>' : '') +
       '<button type="button" class="x" aria-label="ลบลูกค้า ' + (i + 1) + '">✕</button></div>';
     var typeSeg = '<div><span class="lb">ประเภทการจอง</span><div class="seg" role="group" aria-label="ประเภทการจอง">' +
-      '<button type="button" data-src="normal" aria-pressed="' + (!isAsc) + '">จองปกติ</button>' +
-      '<button type="button" data-src="ascend" aria-pressed="' + isAsc + '">จองจาก Ascend</button></div></div>';
-    var ph = c.done ? 'วางข้อมูลใหม่เพื่อแทนที่ข้อมูลด้านล่าง' : (isAsc ? 'ก๊อปแถวการจองจาก Ascend มาวางที่นี่' : 'ก๊อปข้อความการจองมาวางที่นี่');
-    var paste = '<div>' + typeSeg + '<label for="p-' + id + '" style="margin-top:12px">วางข้อมูลจอง</label>' +
+      [['normal','จองปกติ'],['ascend','จองจาก Ascend'],['thai','ไทยทัวร์']].map(function(k){
+        return '<button type="button" data-src="' + k[0] + '" aria-pressed="' + (src === k[0]) + '"' + (locked ? ' disabled' : '') + '>' + k[1] + '</button>';
+      }).join('') + '</div></div>';
+    var ph = c.done ? 'วางข้อมูลใหม่เพื่อแทนที่ข้อมูลด้านล่าง' : 'ก๊อปข้อความการจองมาวางที่นี่ (ระบบตรวจประเภทให้เอง)';
+    var paste = '<div>' + (c.manual ? typeSeg : '') + '<label for="p-' + id + '"' + (c.manual ? ' style="margin-top:12px"' : '') + '>วางข้อมูลจอง</label>' +
       '<textarea id="p-' + id + '" class="paste" rows="' + (c.done ? 2 : 6) + '" placeholder="' + ph + '"></textarea>' +
-      (c.done ? '' : '<button type="button" class="link" data-manual="1">กรอกเอง</button>') + '</div>';
+      '<p class="hint" id="s-' + id + '" role="status"></p>' + (c.done ? '' : '<button type="button" class="link" data-manual="1">กรอกเอง</button>') + '</div>';
     var body = '';
     if (c.done) {
-      body =
-        (isAsc ? '<div class="f code-f"><label for="c-' + id + '">รหัสการจอง Ascend</label><input id="c-' + id + '" data-f="code" inputmode="numeric" autocomplete="off" value="' + esc(c.code) + '"></div>' : '') +
-        '<div class="grid">' +
-          '<div class="f"><label for="n-' + id + '">ชื่อ</label><input id="n-' + id + '" data-f="name" autocomplete="off" value="' + esc(c.name) + '"></div>' +
-          '<div class="f"><span class="lb" id="d-' + id + '">เช็คอิน – เช็คเอาท์</span><div class="pair">' +
-            '<input data-f="cin" aria-labelledby="d-' + id + '" autocomplete="off" placeholder="วว/ดด/ปปปป" value="' + esc(c.cin) + '">' +
-            '<span aria-hidden="true">–</span>' +
-            '<input data-f="cout" aria-label="เช็คเอาท์" autocomplete="off" placeholder="วว/ดด/ปปปป" value="' + esc(c.cout) + '"></div></div>' +
-          '<div class="f"><label for="r-' + id + '">ประเภทห้อง</label><textarea id="r-' + id + '" data-f="rooms" rows="' + rows + '">' + esc(c.rooms) + '</textarea></div>' +
-          '<div class="f"><label for="k-' + id + '">จำนวนคืน</label><input id="k-' + id + '" data-f="nights" type="number" min="0" inputmode="numeric" value="' + esc(c.nights) + '"></div>' +
-        '</div>' +
+      var dIn = function(f, v, lab, min){
+        return c.manual ? '<input type="date" data-f="' + f + '" aria-label="' + lab + '" value="' + esc(isoOf(v)) + '"' + (min ? ' min="' + esc(isoOf(min)) + '"' : '') + '>'
+          : '<input data-f="' + f + '" aria-label="' + lab + '" readonly value="' + esc(v) + '">';
+      };
+      var rooms;
+      if (c.manual) {
+        var cat = catalog();
+        rooms = '<div class="f"><span class="lb">ประเภทห้อง</span><div class="rl">' + (c.rl || []).map(function(r, k){
+          var cur = !r.other && r.t && cat.indexOf(r.t) < 0 ? cat.concat([r.t]) : cat;
+          return '<div class="rrow"><div class="rsel"><select data-rsel="' + k + '" aria-label="ประเภทห้อง ห้อง ' + (k + 1) + '"><option value="">เลือกประเภทห้อง…</option>' +
+            cur.map(function(o){ return '<option value="' + esc(o) + '"' + (!r.other && r.t === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') +
+            '<option value="__other"' + (r.other ? ' selected' : '') + '>อื่นๆ (พิมพ์เอง)</option></select>' +
+            (r.other ? '<input data-rtxt="' + k + '" aria-label="ประเภทห้องที่พิมพ์เอง" placeholder="พิมพ์ประเภทห้อง" value="' + esc(r.t) + '">' : '') + '</div>' +
+            '<button type="button" class="tog" data-rx="' + k + '" aria-pressed="' + (!!r.x) + '">+ เตียงเสริม</button>' +
+            '<button type="button" class="x" data-rdel="' + k + '" aria-label="ลบห้อง ' + (k + 1) + '">✕</button></div>';
+        }).join('') + '</div><button type="button" class="link" data-radd="1">+ เพิ่มห้อง</button></div>';
+      } else {
+        rooms = '<div class="f"><label for="r-' + id + '">ประเภทห้อง</label><textarea id="r-' + id + '" data-f="rooms" readonly rows="' + Math.max(2, String(c.rooms || '').split('\n').length) + '">' + esc(c.rooms) + '</textarea></div>';
+      }
+      body = (locked ? '<p class="lock">🔒 ข้อมูลจากข้อความที่วาง แก้ไขไม่ได้ (วางข้อมูลใหม่เพื่อแทนที่)</p>' : '') +
+        (isAg ? '<div class="f code-f"><label for="c-' + id + '">' + (isAsc ? 'รหัสการจอง Ascend' : 'Booking ID ไทยทัวร์') + '</label><input id="c-' + id + '" data-f="code" autocomplete="off"' + ro + ' value="' + esc(c.code) + '"></div>' : '') +
+        '<div class="grid' + (c.manual ? ' man' : '') + '">' +
+          '<div class="f"><label for="n-' + id + '">ชื่อ</label><input id="n-' + id + '" data-f="name" autocomplete="off"' + ro + ' value="' + esc(c.name) + '"></div>' +
+          '<div class="f"><span class="lb">เช็คอิน – เช็คเอาท์</span><div class="pair">' + dIn('cin', c.cin, 'เช็คอิน') + '<span aria-hidden="true">–</span>' + dIn('cout', c.cout, 'เช็คเอาท์', c.cin) + '</div></div>' +
+          (c.manual ? '' : rooms) +
+          '<div class="f"><label for="k-' + id + '">จำนวนคืน</label><input id="k-' + id + '" data-f="nights" type="number" min="0" inputmode="numeric"' + ro + ' value="' + esc(c.nights) + '"></div>' +
+        '</div>' + (c.manual ? rooms : '') +
         '<div class="seg-row">' +
           '<div><span class="lb">สถานะการชำระเงิน</span><div class="seg" role="group" aria-label="สถานะการชำระเงิน">' +
             '<button type="button" data-pay="paid" aria-pressed="' + (c.pay === 'paid') + '">ชำระแล้ว</button>' +
             '<button type="button" data-pay="unpaid" aria-pressed="' + (c.pay !== 'paid') + '">ยังไม่ชำระ</button></div></div>' +
-          (isAsc ? '' : '<div><span class="lb">บิล</span><div class="seg" role="group" aria-label="บิล">' +
+          (isAg ? '' : '<div><span class="lb">บิล</span><div class="seg" role="group" aria-label="บิล">' +
             '<button type="button" data-bill="1" aria-pressed="' + (!!c.bill) + '">มีออกบิล</button>' +
-            '<button type="button" data-bill="0" aria-pressed="' + (!c.bill) + '">ไม่มีออกบิล</button></div></div>') +
+            '<button type="button" data-bill="0" aria-pressed="' + (!c.bill) + '">ไม่ออกบิล</button></div></div>') +
         '</div>';
     }
     return '<article class="cust" data-id="' + id + '">' + head + paste + body + '</article>';
@@ -410,18 +498,35 @@ textarea{resize:vertical;line-height:1.45}
     var t = e.target, c = findCust(t);
     if (!c) return;
     if (t.classList.contains('paste')) {
-      var p = parsePaste(t.value, c.src);
-      if (p) { Object.assign(c, p, { done: true }); renderList(); commit(); }
+      var d = detect(t.value);
+      if (d.p) { Object.assign(c, d.p, { done: true, manual: false, rl: [] }); learn(c.rooms); renderList(); commit(); return; }
+      var st = document.getElementById('s-' + c.id);
+      if (st) st.textContent = t.value.trim().length < 20 ? '' : d.err === 'amb' ? '⚠️ ตรวจประเภทไม่ชัดเจน กรุณากด "กรอกเอง"' : '❓ ไม่รู้จักรูปแบบข้อความนี้ ตรวจว่าก๊อปมาครบ หรือกด "กรอกเอง"';
       return;
     }
+    if (t.dataset.rtxt !== undefined) { c.rl[+t.dataset.rtxt].t = t.value; syncRooms(c); commit(); return; }
     var f = t.dataset.f;
-    if (!f) return;
-    c[f] = t.value;
+    if (!f || !c.manual) return;
+    var art = t.closest('.cust');
     if (f === 'cin' || f === 'cout') {
+      c[f] = fromISO(t.value);
+      var co = art.querySelector('[data-f="cout"]');
+      if (f === 'cin' && c.cin) {
+        co.min = isoOf(c.cin);
+        if (!diffNights(c.cin, c.cout)) { c.cout = addDay(c.cin, 1); co.value = isoOf(c.cout); }
+      }
       var n = diffNights(c.cin, c.cout);
-      if (n) { c.nights = n; var ni = t.closest('.cust').querySelector('[data-f="nights"]'); if (ni) ni.value = n; }
-    }
+      if (n) { c.nights = n; art.querySelector('[data-f="nights"]').value = n; }
+    } else c[f] = t.value;
     commit();
+  });
+  list.addEventListener('change', function(e){
+    var t = e.target, c = findCust(t);
+    if (!c || t.dataset.rsel === undefined) return;
+    var k = +t.dataset.rsel, r = c.rl[k];
+    if (t.value === '__other') { r.other = true; r.t = ''; } else { r.other = false; r.t = t.value; }
+    syncRooms(c); renderList(); commit();
+    if (r.other) { var ti = list.querySelector('.cust[data-id="' + c.id + '"] [data-rtxt="' + k + '"]'); if (ti) ti.focus(); }
   });
 
   list.addEventListener('click', function(e){
@@ -430,7 +535,10 @@ textarea{resize:vertical;line-height:1.45}
     var c = findCust(b);
     if (!c) return;
     if (b.dataset.src) { c.src = b.dataset.src; renderList(); commit(); return; }
-    if (b.dataset.manual) { c.done = true; renderList(); commit(); return; }
+    if (b.dataset.manual) { if (c.src === 'auto') c.src = 'normal'; c.done = true; c.manual = true; c.rl = [{ t: '', x: false }]; renderList(); commit(); return; }
+    if (b.dataset.radd) { c.rl.push({ t: '', x: false }); renderList(); commit(); return; }
+    if (b.dataset.rx !== undefined) { var r = c.rl[+b.dataset.rx]; r.x = !r.x; syncRooms(c); renderList(); commit(); return; }
+    if (b.dataset.rdel !== undefined) { c.rl.splice(+b.dataset.rdel, 1); syncRooms(c); renderList(); commit(); return; }
     if (b.dataset.pay) { c.pay = b.dataset.pay; press(b); commit(); return; }
     if (b.dataset.bill !== undefined) { c.bill = b.dataset.bill === '1'; press(b); commit(); return; }
     if (b.classList.contains('x')) {
@@ -451,8 +559,7 @@ textarea{resize:vertical;line-height:1.45}
     var ps = list.querySelectorAll('.paste');
     if (ps.length) { var last = ps[ps.length - 1]; last.focus(); last.scrollIntoView({ block: 'center' }); }
   }
-  $('#addCust').addEventListener('click', function(){ addCard('normal'); });
-  $('#addAsc').addEventListener('click', function(){ addCard('ascend'); });
+  $('#addCust').addEventListener('click', function(){ addCard('auto'); });
 
   /* ---------- rooms ---------- */
   function fillRooms(el, pred, kind){
@@ -623,8 +730,9 @@ textarea{resize:vertical;line-height:1.45}
     if (!shown.length) L.push('- ไม่มี');
     shown.forEach(function(c, i){
       if (i > 0) L.push('--------------------');
-      if (c.src === 'ascend') {
-        L.push((i + 1) + '. 🔖 Ascend ' + (c.code ? '#' + c.code : '-'));
+      var tag = c.src === 'ascend' ? 'Ascend' : c.src === 'thai' ? 'ไทยทัวร์' : '';
+      if (tag) {
+        L.push((i + 1) + '. 🔖 ' + tag + ' ' + (c.code ? '#' + c.code : '-'));
         L.push('   👤 ' + (c.name || '-'));
       } else {
         L.push((i + 1) + '. ' + (c.name || '-'));
@@ -632,8 +740,8 @@ textarea{resize:vertical;line-height:1.45}
       L.push('   📅 ' + short(c.cin) + ' - ' + short(c.cout));
       String(c.rooms || '').split('\n').filter(function(r){ return r.trim(); }).forEach(function(r){ L.push('   🏨 ' + r.trim()); });
       L.push('   🌙 ' + (c.nights || '-') + ' คืน');
-      var payTxt = c.pay === 'paid' ? '✅ ชำระแล้ว' : '⏳ ยังไม่ชำระ';
-      L.push('   ' + payTxt + (c.src === 'ascend' ? '' : ' | 🧾 ' + (c.bill ? '✅ มีออกบิล' : '❌ ไม่มีออกบิล')));
+      var payTxt = c.pay === 'paid' ? '🟢 ชำระแล้ว' : '🔴 ยังไม่ชำระ';
+      L.push('   ' + payTxt + (c.src && c.src !== 'normal' ? '' : ' | ' + (c.bill ? '🧾 ออกบิล' : '🚫 ไม่ออกบิล')));
     });
     L.push('');
     roomLines().forEach(function(x){ L.push(x); });
@@ -696,7 +804,7 @@ textarea{resize:vertical;line-height:1.45}
       return;
     }
     delete resetBtn.dataset.armed; resetBtn.textContent = 'เริ่มกะใหม่'; resetBtn.classList.remove('armed');
-    S = freshState();
+    var rt = S.roomTypes; S = freshState(); S.roomTypes = rt;
     renderAll(); save();
     flash('ล้างข้อมูลแล้ว');
   });
