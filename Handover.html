@@ -1,4 +1,9 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}</style>
 <title>Handover โรงแรม</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,6 +57,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .btn.armed{background:var(--warn);border-color:var(--warn);color:var(--warn-fg)}
 .add{min-height:48px;width:100%;border:1px dashed var(--muted);background:transparent;color:var(--accent);border-radius:10px;font-weight:600}
 .add:hover{background:var(--surface)}
+.add-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.code-f{max-width:260px}
+.code-f input{font-family:var(--font-mono);font-weight:600;font-variant-numeric:tabular-nums}
 .link{border:0;background:none;color:var(--accent);padding:6px 0;text-decoration:underline;text-underline-offset:3px;font-size:13px}
 
 label,.lb{display:block;font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
@@ -133,6 +141,9 @@ textarea{resize:vertical;line-height:1.45}
 #msg{color:var(--muted);font-size:14px;min-width:0}
 @media (prefers-reduced-motion:no-preference){.btn,.room,.seg button{transition:background-color .12s,border-color .12s}}
 </style>
+</head>
+<body>
+
 
 <div class="wrap">
   <header>
@@ -146,7 +157,10 @@ textarea{resize:vertical;line-height:1.45}
   <section aria-labelledby="h-res">
     <div class="sec-h"><h2 id="h-res">Reservation</h2><p class="hint">จองมาวันนี้ ก๊อปข้อความมาวางในช่อง ระบบเรียงให้เอง</p></div>
     <div id="custList"></div>
-    <button type="button" class="add" id="addCust">+ เพิ่มลูกค้าใหม่</button>
+    <div class="add-row">
+      <button type="button" class="add" id="addCust">+ จองปกติ</button>
+      <button type="button" class="add" id="addAsc">+ จองจาก Ascend</button>
+    </div>
   </section>
 
   <section aria-labelledby="h-rooms">
@@ -218,8 +232,8 @@ textarea{resize:vertical;line-height:1.45}
   var BANKS = ['กสิกรไทย','ไทยพาณิชย์','กรุงเทพ','กรุงไทย','กรุงศรี','ทีทีบี','ออมสิน','อื่นๆ'];
 
   var SAMPLE = [
-    '👤 ชื่อ: ธนพล',
-    '📞 โทร: 086-643-9864',
+    '👤 ชื่อ: สมชาย ใจดี',
+    '📞 โทร: 000-000-0000',
     '📅 เช็คอิน: 27/11/2026',
     '📅 เช็คเอาท์: 28/11/2026',
     '🌙 จำนวน: 1 คืน',
@@ -271,8 +285,46 @@ textarea{resize:vertical;line-height:1.45}
     return { name: name, cin: cin, cout: cout, nights: n, rooms: rooms.join('\n'), bill: bill };
   }
 
+  /* ---------- Ascend booking parser ---------- */
+  /* "Standard Double Room (2nd floor) (Room)" -> "Standard Double Room (ชั้น 2)" */
+  function ascendRoom(s){
+    return String(s || '').trim().replace(/\s*\(Room\)\s*$/i, '').replace(/\((\d+)(?:st|nd|rd|th)\s+floor\)/i, '(ชั้น $1)');
+  }
+  /* works with a copied table row (tab separated) or one value per line */
+  function parseAscend(t){
+    var tk = String(t || '').split(/[\t\r\n]+/).map(function(s){ return s.replace(/ /g, ' ').trim(); }).filter(Boolean);
+    if (tk.length < 4) return null;
+    var um = String(t).match(/booking\/detail\/(\d+)/);
+    var fm = tk[0].match(/^\[?(\d{4,})/);
+    var code = um ? um[1] : (fm ? fm[1] : '');
+    var dIdx = [];
+    tk.forEach(function(s, i){ if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) dIdx.push(i); });
+    if (!code || dIdx.length < 2 || dIdx[0] < 1) return null;
+    var cin = tk[dIdx[0]], cout = tk[dIdx[1]];
+    var name = '';
+    for (var k = 0; k < tk.length; k++) {
+      if (/^\d{1,2}\/\d{1,2}\/\d{4},?\s+\d{1,2}:\d{2}/.test(tk[k])) {
+        if (k > 0 && !/^\d+\s*files?$/i.test(tk[k - 1]) && tk[k - 1] !== '-') name = tk[k - 1];
+        break;
+      }
+    }
+    var thb = tk.indexOf('THB');
+    var pt = thb >= 0 ? (tk[thb + 1] || '') : '';
+    var paid = /paid|success|complete/i.test(pt) && !/unpaid|pending/i.test(pt);
+    return { code: code, name: name, cin: cin, cout: cout, nights: diffNights(cin, cout), rooms: ascendRoom(tk[dIdx[0] - 1]), pay: paid ? 'paid' : 'unpaid', bill: false };
+  }
+  /* try the chosen type first, then the other one, so a mixed-up paste still works */
+  function parsePaste(text, pref){
+    var tries = pref === 'ascend' ? ['ascend', 'normal'] : ['normal', 'ascend'];
+    for (var i = 0; i < tries.length; i++) {
+      var p = tries[i] === 'ascend' ? parseAscend(text) : parseBooking(text);
+      if (p) { p.src = tries[i]; return p; }
+    }
+    return null;
+  }
+
   /* ---------- state ---------- */
-  function blank(){ return { id: uid(), done: false, name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
+  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
   function sampleState(){
     var c = Object.assign(blank(), parseBooking(SAMPLE), { done: true });
     return { customers: [c], rooms: {}, names: {}, v: 2, float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], note: '' };
@@ -305,14 +357,21 @@ textarea{resize:vertical;line-height:1.45}
   function custHTML(c, i){
     var id = c.id;
     var rows = Math.max(2, String(c.rooms || '').split('\n').length);
-    var head = '<div class="cust-head"><h3>ลูกค้า ' + (i + 1) + (c.name ? ' · <span class="nm">' + esc(c.name) + '</span>' : '') + '</h3>' +
+    var isAsc = c.src === 'ascend';
+    var label = c.name || (isAsc && c.code ? '#' + c.code : '');
+    var head = '<div class="cust-head"><h3>ลูกค้า ' + (i + 1) + (label ? ' · <span class="nm">' + esc(label) + '</span>' : '') + '</h3>' +
       '<button type="button" class="x" aria-label="ลบลูกค้า ' + (i + 1) + '">✕</button></div>';
-    var paste = '<div><label for="p-' + id + '">วางข้อมูลจอง</label>' +
-      '<textarea id="p-' + id + '" class="paste" rows="' + (c.done ? 2 : 6) + '" placeholder="' + (c.done ? 'วางข้อมูลใหม่เพื่อแทนที่ข้อมูลด้านล่าง' : 'ก๊อปข้อความการจองมาวางที่นี่') + '"></textarea>' +
+    var typeSeg = '<div><span class="lb">ประเภทการจอง</span><div class="seg" role="group" aria-label="ประเภทการจอง">' +
+      '<button type="button" data-src="normal" aria-pressed="' + (!isAsc) + '">จองปกติ</button>' +
+      '<button type="button" data-src="ascend" aria-pressed="' + isAsc + '">จองจาก Ascend</button></div></div>';
+    var ph = c.done ? 'วางข้อมูลใหม่เพื่อแทนที่ข้อมูลด้านล่าง' : (isAsc ? 'ก๊อปแถวการจองจาก Ascend มาวางที่นี่' : 'ก๊อปข้อความการจองมาวางที่นี่');
+    var paste = '<div>' + typeSeg + '<label for="p-' + id + '" style="margin-top:12px">วางข้อมูลจอง</label>' +
+      '<textarea id="p-' + id + '" class="paste" rows="' + (c.done ? 2 : 6) + '" placeholder="' + ph + '"></textarea>' +
       (c.done ? '' : '<button type="button" class="link" data-manual="1">กรอกเอง</button>') + '</div>';
     var body = '';
     if (c.done) {
       body =
+        (isAsc ? '<div class="f code-f"><label for="c-' + id + '">รหัสการจอง Ascend</label><input id="c-' + id + '" data-f="code" inputmode="numeric" autocomplete="off" value="' + esc(c.code) + '"></div>' : '') +
         '<div class="grid">' +
           '<div class="f"><label for="n-' + id + '">ชื่อ</label><input id="n-' + id + '" data-f="name" autocomplete="off" value="' + esc(c.name) + '"></div>' +
           '<div class="f"><span class="lb" id="d-' + id + '">เช็คอิน – เช็คเอาท์</span><div class="pair">' +
@@ -326,9 +385,9 @@ textarea{resize:vertical;line-height:1.45}
           '<div><span class="lb">สถานะการชำระเงิน</span><div class="seg" role="group" aria-label="สถานะการชำระเงิน">' +
             '<button type="button" data-pay="paid" aria-pressed="' + (c.pay === 'paid') + '">ชำระแล้ว</button>' +
             '<button type="button" data-pay="unpaid" aria-pressed="' + (c.pay !== 'paid') + '">ยังไม่ชำระ</button></div></div>' +
-          '<div><span class="lb">บิล</span><div class="seg" role="group" aria-label="บิล">' +
+          (isAsc ? '' : '<div><span class="lb">บิล</span><div class="seg" role="group" aria-label="บิล">' +
             '<button type="button" data-bill="1" aria-pressed="' + (!!c.bill) + '">มีออกบิล</button>' +
-            '<button type="button" data-bill="0" aria-pressed="' + (!c.bill) + '">ไม่มีออกบิล</button></div></div>' +
+            '<button type="button" data-bill="0" aria-pressed="' + (!c.bill) + '">ไม่มีออกบิล</button></div></div>') +
         '</div>';
     }
     return '<article class="cust" data-id="' + id + '">' + head + paste + body + '</article>';
@@ -351,7 +410,7 @@ textarea{resize:vertical;line-height:1.45}
     var t = e.target, c = findCust(t);
     if (!c) return;
     if (t.classList.contains('paste')) {
-      var p = parseBooking(t.value);
+      var p = parsePaste(t.value, c.src);
       if (p) { Object.assign(c, p, { done: true }); renderList(); commit(); }
       return;
     }
@@ -370,6 +429,7 @@ textarea{resize:vertical;line-height:1.45}
     if (!b) return;
     var c = findCust(b);
     if (!c) return;
+    if (b.dataset.src) { c.src = b.dataset.src; renderList(); commit(); return; }
     if (b.dataset.manual) { c.done = true; renderList(); commit(); return; }
     if (b.dataset.pay) { c.pay = b.dataset.pay; press(b); commit(); return; }
     if (b.dataset.bill !== undefined) { c.bill = b.dataset.bill === '1'; press(b); commit(); return; }
@@ -385,12 +445,14 @@ textarea{resize:vertical;line-height:1.45}
     }
   });
 
-  $('#addCust').addEventListener('click', function(){
-    S.customers.push(blank());
+  function addCard(src){
+    S.customers.push(blank(src));
     renderList(); commit();
     var ps = list.querySelectorAll('.paste');
     if (ps.length) { var last = ps[ps.length - 1]; last.focus(); last.scrollIntoView({ block: 'center' }); }
-  });
+  }
+  $('#addCust').addEventListener('click', function(){ addCard('normal'); });
+  $('#addAsc').addEventListener('click', function(){ addCard('ascend'); });
 
   /* ---------- rooms ---------- */
   function fillRooms(el, pred, kind){
@@ -557,15 +619,21 @@ textarea{resize:vertical;line-height:1.45}
     L.push('📋 HANDOVER ' + todayStr);
     L.push('');
     L.push('🛎 Reservation วันนี้');
-    var shown = S.customers.filter(function(c){ return c.done && (c.name || c.rooms); });
+    var shown = S.customers.filter(function(c){ return c.done && (c.name || c.rooms || c.code); });
     if (!shown.length) L.push('- ไม่มี');
     shown.forEach(function(c, i){
       if (i > 0) L.push('--------------------');
-      L.push((i + 1) + '. ' + (c.name || '-'));
+      if (c.src === 'ascend') {
+        L.push((i + 1) + '. 🔖 Ascend ' + (c.code ? '#' + c.code : '-'));
+        L.push('   👤 ' + (c.name || '-'));
+      } else {
+        L.push((i + 1) + '. ' + (c.name || '-'));
+      }
       L.push('   📅 ' + short(c.cin) + ' - ' + short(c.cout));
       String(c.rooms || '').split('\n').filter(function(r){ return r.trim(); }).forEach(function(r){ L.push('   🏨 ' + r.trim()); });
       L.push('   🌙 ' + (c.nights || '-') + ' คืน');
-      L.push('   ' + (c.pay === 'paid' ? '✅ ชำระแล้ว' : '⏳ ยังไม่ชำระ') + ' | 🧾 ' + (c.bill ? '✅ มีออกบิล' : '❌ ไม่มีออกบิล'));
+      var payTxt = c.pay === 'paid' ? '✅ ชำระแล้ว' : '⏳ ยังไม่ชำระ';
+      L.push('   ' + payTxt + (c.src === 'ascend' ? '' : ' | 🧾 ' + (c.bill ? '✅ มีออกบิล' : '❌ ไม่มีออกบิล')));
     });
     L.push('');
     roomLines().forEach(function(x){ L.push(x); });
@@ -646,4 +714,5 @@ textarea{resize:vertical;line-height:1.45}
 })();
 </script>
 
-</body></html>
+</body>
+</html>
