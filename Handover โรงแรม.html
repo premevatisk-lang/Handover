@@ -1,0 +1,649 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Handover โรงแรม</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column, front-desk shift sheet read top to bottom: reservations, rooms, money, notes, LINE text.
+   Tokens: ink-green neutrals, blue accent for actions, green/amber reserved for room status. */
+:root{
+  --bg:#F1F4F3;--surface:#FFFFFF;--surface-2:#E7ECEA;--fg:#16201D;--muted:#58675F;--line:#D3DBD7;
+  --accent:#2B4C8F;--accent-fg:#FFFFFF;
+  --ok:#1D7658;--ok-fg:#FFFFFF;--warn:#A05F00;--warn-fg:#FFFFFF;
+  --font-body:"IBM Plex Sans Thai",system-ui,"Noto Sans Thai",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1513;--surface:#171F1C;--surface-2:#222C28;--fg:#E6EEEA;--muted:#9BAAA3;--line:#2E3B36;
+    --accent:#9DB9F2;--accent-fg:#0F1513;
+    --ok:#46BC92;--ok-fg:#0B1512;--warn:#EBAA45;--warn-fg:#17110A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1513;--surface:#171F1C;--surface-2:#222C28;--fg:#E6EEEA;--muted:#9BAAA3;--line:#2E3B36;
+  --accent:#9DB9F2;--accent-fg:#0F1513;
+  --ok:#46BC92;--ok-fg:#0B1512;--warn:#EBAA45;--warn-fg:#17110A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg);color:var(--fg);font:15px/1.5 var(--font-body);
+  padding-block:20px 120px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:30px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:24px;line-height:1.2;font-weight:600;text-wrap:balance}
+.date{margin:2px 0 0;color:var(--muted);font-size:14px}
+h2{margin:0;font-size:18px;font-weight:600;line-height:1.3}
+h3{margin:0;font-size:15px;font-weight:600}
+section{display:grid;gap:12px;min-width:0}
+.sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.hint{margin:0;color:var(--muted);font-size:13px}
+
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:500}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.btn.ghost{background:transparent}
+.btn.armed{background:var(--warn);border-color:var(--warn);color:var(--warn-fg)}
+.add{min-height:48px;width:100%;border:1px dashed var(--muted);background:transparent;color:var(--accent);border-radius:10px;font-weight:600}
+.add:hover{background:var(--surface)}
+.link{border:0;background:none;color:var(--accent);padding:6px 0;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+
+label,.lb{display:block;font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
+input,textarea,select{
+  font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;
+  padding:9px 10px;min-height:44px;width:100%;min-width:0;
+}
+textarea{resize:vertical;line-height:1.45}
+::placeholder{color:var(--muted);opacity:.85}
+
+/* customers */
+#custList{display:grid;gap:12px}
+.cust{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:12px;min-width:0}
+.cust-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nm{font-weight:500}
+.x{min-width:44px;min-height:44px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted)}
+.x:hover{border-color:var(--line)}
+.x.armed{background:var(--warn);color:var(--warn-fg);font-size:13px}
+.paste{font-family:var(--font-body);font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.f{min-width:0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+.pair span{color:var(--muted)}
+.seg-row{display:flex;flex-wrap:wrap;gap:12px 24px}
+.seg{display:inline-grid;grid-auto-flow:column;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:44px;padding:0 16px;border:0;background:var(--bg);font-weight:500}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);font-weight:600}
+@media (min-width:700px){
+  .grid{grid-template-columns:1.2fr 1.9fr 2fr .7fr}
+}
+
+/* rooms */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
+.panel-h{display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.dot.ok{background:var(--ok)}
+.dot.warn{background:var(--warn)}
+.dot.vac{background:transparent;border:2px solid var(--muted)}
+.count{margin-left:auto;font:600 13px var(--font-mono);background:var(--surface-2);border-radius:999px;padding:2px 10px;min-width:32px;text-align:center}
+.rg{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;align-items:start}
+.rg-l{font:600 13px var(--font-mono);color:var(--muted);padding-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.room,.chip{min-width:52px;min-height:44px;padding:0 8px;border-radius:8px;font:600 14px var(--font-mono);text-align:center}
+.room{border:1px solid var(--line);background:var(--bg)}
+.room:hover{border-color:var(--accent)}
+.room[aria-pressed="true"].k-in{background:var(--ok);border-color:var(--ok);color:var(--ok-fg)}
+.room[aria-pressed="true"].k-pending{background:var(--warn);border-color:var(--warn);color:var(--warn-fg)}
+.chip{display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2)}
+.empty{margin:0;color:var(--muted);font-size:14px}
+
+.names{display:grid;gap:8px;margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
+.nrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center}
+.ncode{min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px;font:600 14px var(--font-mono);background:var(--warn);color:var(--warn-fg)}
+.tr-sum{display:flex;flex-wrap:wrap;gap:6px}
+.tr-sum:empty{display:none}
+.sumchip{background:var(--surface-2);border-radius:8px;padding:8px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.sumchip b{font-weight:600}
+
+/* money */
+.money{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.amt{position:relative}
+.amt>span{position:absolute;left:11px;bottom:12px;color:var(--muted);pointer-events:none}
+.amt input{padding-left:28px;font-variant-numeric:tabular-nums}
+.tr-list{display:grid;gap:8px}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
+.tr .x{padding:0}
+
+/* output */
+#out,#outRooms{font:13px/1.55 var(--font-mono);white-space:pre-wrap;background:var(--surface);resize:vertical}
+#outRooms{background:var(--bg)}
+
+.bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
+  padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.bar-in{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#msg{color:var(--muted);font-size:14px;min-width:0}
+@media (prefers-reduced-motion:no-preference){.btn,.room,.seg button{transition:background-color .12s,border-color .12s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Handover โรงแรม</h1>
+      <p class="date" id="today"></p>
+    </div>
+    <button type="button" class="btn ghost" id="reset">เริ่มกะใหม่</button>
+  </header>
+
+  <section aria-labelledby="h-res">
+    <div class="sec-h"><h2 id="h-res">Reservation</h2><p class="hint">จองมาวันนี้ ก๊อปข้อความมาวางในช่อง ระบบเรียงให้เอง</p></div>
+    <div id="custList"></div>
+    <button type="button" class="add" id="addCust">+ เพิ่มลูกค้าใหม่</button>
+  </section>
+
+  <section aria-labelledby="h-rooms">
+    <div class="sec-h"><h2 id="h-rooms">สถานะห้อง</h2><p class="hint">กดเช็คอินก่อน ห้องที่เลือกแล้วจะหายจากช่องถัดไป ที่เหลือคือห้องว่าง</p></div>
+    <div class="panel">
+      <div class="panel-h"><span class="dot ok"></span><h3>เช็คอิน</h3><span class="count" id="c-in">0</span></div>
+      <div id="r-in"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><span class="dot warn"></span><h3>ยังไม่ได้เข้าพัก</h3><span class="count" id="c-pend">0</span></div>
+      <div id="r-pend"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><span class="dot vac"></span><h3>ว่าง</h3><span class="count" id="c-vac">0</span></div>
+      <div id="r-vac"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h3>ส่งให้ยามกะดึก</h3></div>
+      <p class="hint">ไม่มีชื่อลูกค้าที่จองห้อง มีเฉพาะชื่อที่ใส่ไว้ในช่องยังไม่ได้เข้าพัก</p>
+      <textarea id="outRooms" aria-label="ข้อความสถานะห้อง" rows="8"></textarea>
+      <button type="button" class="btn primary" id="copyRooms">คัดลอกสถานะห้อง</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-money">
+    <div class="sec-h"><h2 id="h-money">เงิน</h2></div>
+    <div class="money">
+      <div class="amt"><label for="float">Float</label><span>฿</span><input id="float" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+      <div class="amt"><label for="cash">Cash</label><span>฿</span><input id="cash" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+    </div>
+    <div>
+      <span class="lb">โอนธนาคาร</span>
+      <div class="tr-list" id="trList"></div>
+      <div class="tr-sum" id="trSum" style="margin-top:8px"></div>
+    </div>
+    <datalist id="bankList"></datalist>
+    <datalist id="guestNames"></datalist>
+    <button type="button" class="add" id="addTr">+ เพิ่มรายการโอน</button>
+  </section>
+
+  <section aria-labelledby="h-note">
+    <div class="sec-h"><h2 id="h-note">เพิ่มเติม</h2></div>
+    <label for="note" class="lb" style="position:absolute;left:-9999px">เพิ่มเติม</label>
+    <textarea id="note" rows="4" placeholder="พิมพ์เรื่องที่ต้องบอกกะถัดไป เช่น ของหาย แขกฝากของ งานซ่อม"></textarea>
+  </section>
+
+  <section aria-labelledby="h-out">
+    <div class="sec-h"><h2 id="h-out">ข้อความสำหรับไลน์</h2><p class="hint">อัปเดตอัตโนมัติ แก้ในช่องนี้ได้ก่อนคัดลอก</p></div>
+    <textarea id="out" aria-labelledby="h-out" rows="12"></textarea>
+  </section>
+</div>
+
+<div class="bar">
+  <div class="bar-in">
+    <span id="msg" role="status" aria-live="polite"></span>
+    <button type="button" class="btn primary" id="copy">คัดลอกทั้งหมด</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var KEY = 'hotel-handover-v1';
+  var uid = function(){ return Math.random().toString(36).slice(2, 8); };
+  var range = function(a, b){ var r = []; for (var i = a; i <= b; i++) r.push(i); return r; };
+  var GROUPS = { A: range(1,10).map(function(n){return 'A'+n;}), B: range(6,10).map(function(n){return 'B'+n;}), C: [6,7].map(function(n){return 'C'+n;}) };
+  var ALL = [].concat(GROUPS.A, GROUPS.B, GROUPS.C);
+  var BANKS = ['กสิกรไทย','ไทยพาณิชย์','กรุงเทพ','กรุงไทย','กรุงศรี','ทีทีบี','ออมสิน','อื่นๆ'];
+
+  var SAMPLE = [
+    '👤 ชื่อ: ธนพล',
+    '📞 โทร: 086-643-9864',
+    '📅 เช็คอิน: 27/11/2026',
+    '📅 เช็คเอาท์: 28/11/2026',
+    '🌙 จำนวน: 1 คืน',
+    '🧾 บิล: ต้องการบิลในนามบริษัท',
+    '🏨 รายละเอียด:',
+    '1. ห้องมาตรฐาน เตียงใหญ่ (Standard Queen) (ชั้น 2)',
+    '    └ พัก 1 ท่าน'
+  ].join('\n');
+
+  /* ---------- date helpers ---------- */
+  function dparts(s){
+    var m = String(s || '').match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})/);
+    return m ? { d: +m[1], m: +m[2], y: +m[3] } : null;
+  }
+  function diffNights(a, b){
+    var x = dparts(a), y = dparts(b);
+    if (!x || !y) return '';
+    var n = Math.round((Date.UTC(y.y, y.m-1, y.d) - Date.UTC(x.y, x.m-1, x.d)) / 864e5);
+    return n > 0 ? String(n) : '';
+  }
+  function pad(n){ return String(n).padStart(2, '0'); }
+  function short(s){ var p = dparts(s); return p ? pad(p.d) + '/' + pad(p.m) : (s || '-'); }
+
+  /* keep only what is inside the brackets, e.g. "(Deluxe Twin) (ชั้น 1)" */
+  function shortRoom(line){
+    var s = String(line || '').trim();
+    var par = s.match(/[(（][^)）]*[)）]/g);
+    return par ? par.join(' ') : s;
+  }
+
+  /* ---------- booking parser ---------- */
+  function parseBooking(t){
+    var g = function(re){ var m = t.match(re); return m ? m[1].trim() : ''; };
+    var name = g(/ชื่อ\s*[:：]\s*(.+)/);
+    var cin = g(/เช็คอิน\s*[:：]\s*(.+)/);
+    var cout = g(/เช็คเอา\S*\s*[:：]\s*(.+)/);
+    var n = g(/จำนวน\s*[:：]\s*(\d+)/);
+    var billTxt = g(/บิล\s*[:：]\s*(.+)/);
+    if (!name || !cin) return null;
+    var rooms = [];
+    var i = t.indexOf('รายละเอียด');
+    if (i >= 0) {
+      var re = /^\s*\d+[.)]\s*(.+)$/gm, m;
+      var rest = t.slice(i);
+      while ((m = re.exec(rest)) !== null) rooms.push(shortRoom(m[1]));
+    }
+    if (!n) n = diffNights(cin, cout);
+    var bill = /ต้องการ|บริษัท|ใบกำกับ|ออก/.test(billTxt) && !/ไม่\s*(ต้อง|มี|ออก)/.test(billTxt);
+    return { name: name, cin: cin, cout: cout, nights: n, rooms: rooms.join('\n'), bill: bill };
+  }
+
+  /* ---------- state ---------- */
+  function blank(){ return { id: uid(), done: false, name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
+  function sampleState(){
+    var c = Object.assign(blank(), parseBooking(SAMPLE), { done: true });
+    return { customers: [c], rooms: {}, names: {}, v: 2, float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], note: '' };
+  }
+  function freshState(){
+    return { customers: [blank()], rooms: {}, names: {}, v: 2, float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], note: '' };
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && Array.isArray(s.customers) && s.rooms && typeof s.rooms === 'object' && Array.isArray(s.transfers)) {
+          if (!s.names || typeof s.names !== 'object') s.names = {};
+          if (!s.v) {
+            s.customers.forEach(function(c){ c.rooms = String(c.rooms || '').split('\n').map(shortRoom).join('\n'); });
+            s.v = 2;
+          }
+          return s;
+        }
+      }
+    } catch (e) {}
+    return sampleState();
+  }
+  var S = load();
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  /* ---------- customers ---------- */
+  var list = $('#custList');
+  function custHTML(c, i){
+    var id = c.id;
+    var rows = Math.max(2, String(c.rooms || '').split('\n').length);
+    var head = '<div class="cust-head"><h3>ลูกค้า ' + (i + 1) + (c.name ? ' · <span class="nm">' + esc(c.name) + '</span>' : '') + '</h3>' +
+      '<button type="button" class="x" aria-label="ลบลูกค้า ' + (i + 1) + '">✕</button></div>';
+    var paste = '<div><label for="p-' + id + '">วางข้อมูลจอง</label>' +
+      '<textarea id="p-' + id + '" class="paste" rows="' + (c.done ? 2 : 6) + '" placeholder="' + (c.done ? 'วางข้อมูลใหม่เพื่อแทนที่ข้อมูลด้านล่าง' : 'ก๊อปข้อความการจองมาวางที่นี่') + '"></textarea>' +
+      (c.done ? '' : '<button type="button" class="link" data-manual="1">กรอกเอง</button>') + '</div>';
+    var body = '';
+    if (c.done) {
+      body =
+        '<div class="grid">' +
+          '<div class="f"><label for="n-' + id + '">ชื่อ</label><input id="n-' + id + '" data-f="name" autocomplete="off" value="' + esc(c.name) + '"></div>' +
+          '<div class="f"><span class="lb" id="d-' + id + '">เช็คอิน – เช็คเอาท์</span><div class="pair">' +
+            '<input data-f="cin" aria-labelledby="d-' + id + '" autocomplete="off" placeholder="วว/ดด/ปปปป" value="' + esc(c.cin) + '">' +
+            '<span aria-hidden="true">–</span>' +
+            '<input data-f="cout" aria-label="เช็คเอาท์" autocomplete="off" placeholder="วว/ดด/ปปปป" value="' + esc(c.cout) + '"></div></div>' +
+          '<div class="f"><label for="r-' + id + '">ประเภทห้อง</label><textarea id="r-' + id + '" data-f="rooms" rows="' + rows + '">' + esc(c.rooms) + '</textarea></div>' +
+          '<div class="f"><label for="k-' + id + '">จำนวนคืน</label><input id="k-' + id + '" data-f="nights" type="number" min="0" inputmode="numeric" value="' + esc(c.nights) + '"></div>' +
+        '</div>' +
+        '<div class="seg-row">' +
+          '<div><span class="lb">สถานะการชำระเงิน</span><div class="seg" role="group" aria-label="สถานะการชำระเงิน">' +
+            '<button type="button" data-pay="paid" aria-pressed="' + (c.pay === 'paid') + '">ชำระแล้ว</button>' +
+            '<button type="button" data-pay="unpaid" aria-pressed="' + (c.pay !== 'paid') + '">ยังไม่ชำระ</button></div></div>' +
+          '<div><span class="lb">บิล</span><div class="seg" role="group" aria-label="บิล">' +
+            '<button type="button" data-bill="1" aria-pressed="' + (!!c.bill) + '">มีออกบิล</button>' +
+            '<button type="button" data-bill="0" aria-pressed="' + (!c.bill) + '">ไม่มีออกบิล</button></div></div>' +
+        '</div>';
+    }
+    return '<article class="cust" data-id="' + id + '">' + head + paste + body + '</article>';
+  }
+  function renderList(){
+    list.innerHTML = S.customers.map(custHTML).join('');
+  }
+  function findCust(el){
+    var art = el.closest('.cust');
+    if (!art) return null;
+    for (var i = 0; i < S.customers.length; i++) if (S.customers[i].id === art.dataset.id) return S.customers[i];
+    return null;
+  }
+  function press(btn){
+    var sibs = btn.parentElement.querySelectorAll('button');
+    for (var i = 0; i < sibs.length; i++) sibs[i].setAttribute('aria-pressed', String(sibs[i] === btn));
+  }
+
+  list.addEventListener('input', function(e){
+    var t = e.target, c = findCust(t);
+    if (!c) return;
+    if (t.classList.contains('paste')) {
+      var p = parseBooking(t.value);
+      if (p) { Object.assign(c, p, { done: true }); renderList(); commit(); }
+      return;
+    }
+    var f = t.dataset.f;
+    if (!f) return;
+    c[f] = t.value;
+    if (f === 'cin' || f === 'cout') {
+      var n = diffNights(c.cin, c.cout);
+      if (n) { c.nights = n; var ni = t.closest('.cust').querySelector('[data-f="nights"]'); if (ni) ni.value = n; }
+    }
+    commit();
+  });
+
+  list.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    var c = findCust(b);
+    if (!c) return;
+    if (b.dataset.manual) { c.done = true; renderList(); commit(); return; }
+    if (b.dataset.pay) { c.pay = b.dataset.pay; press(b); commit(); return; }
+    if (b.dataset.bill !== undefined) { c.bill = b.dataset.bill === '1'; press(b); commit(); return; }
+    if (b.classList.contains('x')) {
+      var empty = !c.done && !c.name && !c.rooms;
+      if (empty || b.dataset.armed) {
+        S.customers = S.customers.filter(function(x){ return x !== c; });
+        renderList(); commit();
+      } else {
+        b.dataset.armed = '1'; b.textContent = 'ลบ?'; b.classList.add('armed');
+        setTimeout(function(){ if (b.isConnected) { delete b.dataset.armed; b.textContent = '✕'; b.classList.remove('armed'); } }, 3000);
+      }
+    }
+  });
+
+  $('#addCust').addEventListener('click', function(){
+    S.customers.push(blank());
+    renderList(); commit();
+    var ps = list.querySelectorAll('.paste');
+    if (ps.length) { var last = ps[ps.length - 1]; last.focus(); last.scrollIntoView({ block: 'center' }); }
+  });
+
+  /* ---------- rooms ---------- */
+  function fillRooms(el, pred, kind){
+    var html = '';
+    ['A','B','C'].forEach(function(g){
+      var codes = GROUPS[g].filter(pred);
+      if (!codes.length) return;
+      html += '<div class="rg"><span class="rg-l">' + g + '</span><div class="chips">' + codes.map(function(code){
+        if (!kind) return '<span class="chip">' + code + '</span>';
+        return '<button type="button" class="room k-' + kind + '" data-room="' + code + '" data-k="' + kind + '" aria-pressed="' + (S.rooms[code] === kind) + '">' + code + '</button>';
+      }).join('') + '</div></div>';
+    });
+    el.innerHTML = html || '<p class="empty">' + (kind === 'pending' ? 'ไม่มีห้องให้เลือก' : 'ไม่มีห้องว่าง') + '</p>';
+  }
+  function countState(v){ return ALL.filter(function(c){ return (S.rooms[c] || null) === v; }).length; }
+  function renderRooms(){
+    fillRooms($('#r-in'), function(){ return true; }, 'in');
+    fillRooms($('#r-pend'), function(c){ return S.rooms[c] !== 'in'; }, 'pending');
+    var pendCodes = ALL.filter(function(c){ return S.rooms[c] === 'pending'; });
+    if (pendCodes.length) {
+      $('#r-pend').insertAdjacentHTML('beforeend', '<div class="names">' + pendCodes.map(function(code){
+        return '<div class="nrow"><span class="ncode">' + code + '</span><input data-name="' + code + '" list="guestNames" autocomplete="off" aria-label="ชื่อลูกค้าห้อง ' + code + '" placeholder="ชื่อลูกค้า" value="' + esc(S.names[code] || '') + '"></div>';
+      }).join('') + '</div>');
+    }
+    fillRooms($('#r-vac'), function(c){ return !S.rooms[c]; }, null);
+    $('#c-in').textContent = countState('in');
+    $('#c-pend').textContent = countState('pending');
+    $('#c-vac').textContent = countState(null);
+  }
+  function onRoomClick(e){
+    var b = e.target.closest('button[data-room]');
+    if (!b) return;
+    var code = b.dataset.room, k = b.dataset.k;
+    S.rooms[code] = S.rooms[code] === k ? null : k;
+    renderRooms(); commit();
+  }
+  $('#r-in').addEventListener('click', onRoomClick);
+  $('#r-pend').addEventListener('click', onRoomClick);
+  $('#r-pend').addEventListener('input', function(e){
+    var code = e.target.dataset && e.target.dataset.name;
+    if (code) { S.names[code] = e.target.value; commit(); }
+  });
+
+  /* ---------- money ---------- */
+  $('#float').addEventListener('input', function(e){ S.float = e.target.value; commit(); });
+  $('#cash').addEventListener('input', function(e){ S.cash = e.target.value; commit(); });
+  $('#note').addEventListener('input', function(e){ S.note = e.target.value; commit(); });
+
+  function renderBankList(){
+    var seen = {}, arr = [];
+    BANKS.concat(S.transfers.map(function(t){ return String(t.bank || '').trim(); })).forEach(function(b){
+      if (b && !seen[b.toLowerCase()]) { seen[b.toLowerCase()] = 1; arr.push(b); }
+    });
+    $('#bankList').innerHTML = arr.map(function(b){ return '<option value="' + esc(b) + '"></option>'; }).join('');
+  }
+  var trList = $('#trList');
+  function renderTransfers(){
+    trList.innerHTML = S.transfers.map(function(t, i){
+      return '<div class="tr" data-id="' + t.id + '">' +
+        '<input data-f="bank" list="bankList" autocomplete="off" aria-label="ธนาคารที่โอน รายการ ' + (i + 1) + '" placeholder="ธนาคาร (พิมพ์เองได้)" value="' + esc(t.bank) + '">' +
+        '<div class="amt"><span>฿</span><input data-f="amt" inputmode="decimal" autocomplete="off" aria-label="จำนวนเงินโอน รายการ ' + (i + 1) + '" placeholder="0" value="' + esc(t.amt) + '"></div>' +
+        '<button type="button" class="x" aria-label="ลบรายการโอน ' + (i + 1) + '">✕</button></div>';
+    }).join('');
+  }
+  function findTr(el){
+    var row = el.closest('.tr');
+    if (!row) return null;
+    for (var i = 0; i < S.transfers.length; i++) if (S.transfers[i].id === row.dataset.id) return S.transfers[i];
+    return null;
+  }
+  function onTrInput(e){
+    var t = findTr(e.target);
+    if (!t || !e.target.dataset.f) return;
+    t[e.target.dataset.f] = e.target.value;
+    commit();
+  }
+  trList.addEventListener('input', onTrInput);
+  trList.addEventListener('change', function(e){ onTrInput(e); renderBankList(); });
+  trList.addEventListener('click', function(e){
+    var b = e.target.closest('button.x');
+    var t = b && findTr(b);
+    if (!t) return;
+    S.transfers = S.transfers.filter(function(x){ return x !== t; });
+    renderTransfers(); commit();
+  });
+  $('#addTr').addEventListener('click', function(){
+    S.transfers.push({ id: uid(), bank: '', amt: '' });
+    renderTransfers(); commit();
+    var ins = trList.querySelectorAll('input[data-f="bank"]');
+    if (ins.length) ins[ins.length - 1].focus();
+  });
+
+  /* ---------- output text ---------- */
+  function fmt(v){
+    var s = String(v || '').replace(/[,\s฿]/g, '');
+    if (!s) return '';
+    var n = Number(s);
+    return isFinite(n) ? n.toLocaleString('en-US') : String(v).trim();
+  }
+  var now = new Date();
+  var todayStr = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear();
+  function num(v){
+    var s = String(v || '').replace(/[,\s฿]/g, '');
+    if (!s) return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  /* transfers grouped by bank (same name, case-insensitive), in order of first appearance */
+  function groupTransfers(){
+    var order = [], map = {};
+    S.transfers.forEach(function(t){
+      var name = String(t.bank || '').trim(), amt = String(t.amt || '').trim();
+      if (!name && !amt) return;
+      var key = (name || 'ไม่ระบุธนาคาร').toLowerCase();
+      if (!map[key]) { map[key] = { name: name || 'ไม่ระบุธนาคาร', items: [] }; order.push(key); }
+      map[key].items.push(t.amt);
+    });
+    return order.map(function(k){
+      var g = map[k], nums = g.items.map(num);
+      g.total = nums.every(function(n){ return n !== null; }) ? nums.reduce(function(a, b){ return a + b; }, 0) : null;
+      return g;
+    });
+  }
+  function transferLine(g){
+    var parts = g.items.map(function(a){ return fmt(a) || '-'; });
+    if (parts.length === 1) return g.name + ' ' + parts[0];
+    return g.name + ' ' + parts.join(' + ') + (g.total !== null ? ' = รวม ' + g.total.toLocaleString('en-US') : '');
+  }
+  function updateTrSum(){
+    $('#trSum').innerHTML = groupTransfers().filter(function(g){ return g.items.length > 1 && g.total !== null; }).map(function(g){
+      return '<span class="sumchip">' + esc(g.name) + ' รวม <b>' + g.total.toLocaleString('en-US') + '</b></span>';
+    }).join('');
+  }
+  var guestKey = null;
+  function updateGuestList(){
+    var names = [], seen = {};
+    S.customers.forEach(function(c){ var n = String(c.name || '').trim(); if (n && !seen[n]) { seen[n] = 1; names.push(n); } });
+    var key = names.join('|');
+    if (key === guestKey) return;
+    guestKey = key;
+    $('#guestNames').innerHTML = names.map(function(n){ return '<option value="' + esc(n) + '"></option>'; }).join('');
+  }
+  /* room status lines: names only for rooms not yet checked in */
+  function roomLines(){
+    var L = [];
+    var inR = ALL.filter(function(c){ return S.rooms[c] === 'in'; });
+    var pendR = ALL.filter(function(c){ return S.rooms[c] === 'pending'; });
+    var vacR = ALL.filter(function(c){ return !S.rooms[c]; });
+    L.push('🔑 เช็คอิน (' + inR.length + '): ' + (inR.join(', ') || '-'));
+    if (!pendR.length) L.push('⏳ ยังไม่ได้เข้าพัก (0): -');
+    else {
+      L.push('⏳ ยังไม่ได้เข้าพัก (' + pendR.length + '):');
+      pendR.forEach(function(code){
+        var n = String(S.names[code] || '').trim();
+        L.push('   • ' + code + (n ? ' – ' + n : ''));
+      });
+    }
+    L.push('🟢 ว่าง (' + vacR.length + '): ' + (vacR.join(', ') || '-'));
+    return L;
+  }
+  function buildRooms(){ return ['🏨 สถานะห้อง ' + todayStr, ''].concat(roomLines()).join('\n'); }
+  function buildText(){
+    var L = [];
+    L.push('📋 HANDOVER ' + todayStr);
+    L.push('');
+    L.push('🛎 Reservation วันนี้');
+    var shown = S.customers.filter(function(c){ return c.done && (c.name || c.rooms); });
+    if (!shown.length) L.push('- ไม่มี');
+    shown.forEach(function(c, i){
+      if (i > 0) L.push('--------------------');
+      L.push((i + 1) + '. ' + (c.name || '-'));
+      L.push('   📅 ' + short(c.cin) + ' - ' + short(c.cout));
+      String(c.rooms || '').split('\n').filter(function(r){ return r.trim(); }).forEach(function(r){ L.push('   🏨 ' + r.trim()); });
+      L.push('   🌙 ' + (c.nights || '-') + ' คืน');
+      L.push('   ' + (c.pay === 'paid' ? '✅ ชำระแล้ว' : '⏳ ยังไม่ชำระ') + ' | 🧾 ' + (c.bill ? '✅ มีออกบิล' : '❌ ไม่มีออกบิล'));
+    });
+    L.push('');
+    roomLines().forEach(function(x){ L.push(x); });
+    L.push('');
+    L.push('💵 Float: ' + (fmt(S.float) || '-'));
+    L.push('💰 Cash: ' + (fmt(S.cash) || '-'));
+    var tg = groupTransfers();
+    if (!tg.length) L.push('🏦 โอนธนาคาร: -');
+    else {
+      L.push('🏦 โอนธนาคาร:');
+      tg.forEach(function(g){ L.push('   • ' + transferLine(g)); });
+    }
+    if (String(S.note || '').trim()) { L.push(''); L.push('📝 เพิ่มเติม:'); L.push(S.note.trim()); }
+    return L.join('\n');
+  }
+  var out = $('#out'), outRooms = $('#outRooms');
+  function updateOut(){
+    var t = buildText();
+    out.value = t;
+    out.rows = Math.min(32, t.split('\n').length + 1);
+    var r = buildRooms();
+    outRooms.value = r;
+    outRooms.rows = r.split('\n').length + 1;
+    updateTrSum();
+    updateGuestList();
+  }
+  function commit(){ save(); updateOut(); }
+
+  /* ---------- copy ---------- */
+  var msgT;
+  function flash(t){
+    var m = $('#msg'); m.textContent = t;
+    clearTimeout(msgT); msgT = setTimeout(function(){ m.textContent = ''; }, 3500);
+  }
+  function copyFrom(ta, btn){
+    var label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+    function done(ok){
+      flash(ok ? 'คัดลอกแล้ว วางในไลน์ได้เลย' : 'เลือกข้อความแล้ว กดคัดลอกเอง');
+      if (ok) { btn.textContent = 'คัดลอกแล้ว ✓'; setTimeout(function(){ btn.textContent = label; }, 2000); }
+    }
+    function fb(){
+      ta.focus(); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function(){ done(true); }, fb);
+    } else fb();
+  }
+  $('#copy').addEventListener('click', function(e){ copyFrom(out, e.currentTarget); });
+  $('#copyRooms').addEventListener('click', function(e){ copyFrom(outRooms, e.currentTarget); });
+
+  /* ---------- reset ---------- */
+  var resetBtn = $('#reset');
+  resetBtn.addEventListener('click', function(){
+    if (!resetBtn.dataset.armed) {
+      resetBtn.dataset.armed = '1'; resetBtn.textContent = 'กดอีกครั้งเพื่อล้างทั้งหมด'; resetBtn.classList.add('armed');
+      setTimeout(function(){ delete resetBtn.dataset.armed; resetBtn.textContent = 'เริ่มกะใหม่'; resetBtn.classList.remove('armed'); }, 3500);
+      return;
+    }
+    delete resetBtn.dataset.armed; resetBtn.textContent = 'เริ่มกะใหม่'; resetBtn.classList.remove('armed');
+    S = freshState();
+    renderAll(); save();
+    flash('ล้างข้อมูลแล้ว');
+  });
+
+  /* ---------- boot ---------- */
+  function renderAll(){
+    renderList(); renderRooms(); renderTransfers(); renderBankList();
+    $('#float').value = S.float || ''; $('#cash').value = S.cash || ''; $('#note').value = S.note || '';
+    updateOut();
+  }
+  try {
+    $('#today').textContent = now.toLocaleDateString('th-TH-u-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  } catch (e) { $('#today').textContent = todayStr; }
+  renderAll();
+})();
+</script>
+
+</body></html>
