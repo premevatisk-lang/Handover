@@ -112,6 +112,12 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
 .tog{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:500;white-space:nowrap}
 .tog[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
 .pill{margin-left:auto;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.pays{display:grid;gap:8px}
+.prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prow .seg{flex:none}
+.prow>input{flex:1 1 150px;width:auto}
+.prow .amt{flex:1 1 120px}
+.prow .x{flex:none}
 .lock{margin:0;color:var(--muted);font-size:13px}
 /* rooms */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
@@ -209,16 +215,13 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     <div class="sec-h"><h2 id="h-money">เงิน</h2></div>
     <div class="money">
       <div class="amt"><label for="float">Float</label><span>฿</span><input id="float" inputmode="decimal" autocomplete="off" placeholder="0"></div>
-      <div class="amt"><label for="cash">Cash</label><span>฿</span><input id="cash" inputmode="decimal" autocomplete="off" placeholder="0"></div>
     </div>
     <div>
-      <span class="lb">โอนธนาคาร</span>
-      <div class="tr-list" id="trList"></div>
-      <div class="tr-sum" id="trSum" style="margin-top:8px"></div>
+      <span class="lb">สรุปยอดชำระ (รวมอัตโนมัติจากช่อง "ชำระแล้ว" ของลูกค้าแต่ละท่าน)</span>
+      <div class="tr-sum" id="trSum"></div>
     </div>
     <datalist id="bankList"></datalist>
     <datalist id="guestNames"></datalist>
-    <button type="button" class="add" id="addTr">+ เพิ่มรายการโอน</button>
   </section>
 
   <section aria-labelledby="h-note">
@@ -385,7 +388,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
   }
 
   /* ---------- state ---------- */
-  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, rl: [], name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
+  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, rl: [], pays: [], name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
   function sampleState(){
     var c = Object.assign(blank(), parseBooking(SAMPLE), { done: true });
     return { customers: [c], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], note: '' };
@@ -476,7 +479,15 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
           (isAg ? '' : '<div><span class="lb">บิล</span><div class="seg" role="group" aria-label="บิล">' +
             '<button type="button" data-bill="1" aria-pressed="' + (!!c.bill) + '">มีออกบิล</button>' +
             '<button type="button" data-bill="0" aria-pressed="' + (!c.bill) + '">ไม่ออกบิล</button></div></div>') +
-        '</div>';
+        '</div>' +
+        (c.pay === 'paid' ? '<div class="pays"><span class="lb">ช่องทางชำระเงิน</span>' + (c.pays || []).map(function(r, k){
+          return '<div class="prow"><div class="seg" role="group" aria-label="วิธีชำระ รายการ ' + (k + 1) + '">' +
+            '<button type="button" data-pm="cash" data-pi="' + k + '" aria-pressed="' + (r.m === 'cash') + '">เงินสด</button>' +
+            '<button type="button" data-pm="transfer" data-pi="' + k + '" aria-pressed="' + (r.m === 'transfer') + '">โอนธนาคาร</button></div>' +
+            (r.m === 'transfer' ? '<input data-pb="' + k + '" list="bankList" autocomplete="off" aria-label="ธนาคาร" placeholder="ธนาคาร (พิมพ์เองได้)" value="' + esc(r.bank) + '">' : '') +
+            '<div class="amt"><span>฿</span><input data-pa="' + k + '" inputmode="decimal" autocomplete="off" aria-label="จำนวนเงิน" placeholder="จำนวนเงิน" value="' + esc(r.amt) + '"></div>' +
+            '<button type="button" class="x" data-pdel="' + k + '" aria-label="ลบรายการชำระ ' + (k + 1) + '">✕</button></div>';
+        }).join('') + '<button type="button" class="link" data-padd="1">+ เพิ่มรายการชำระ</button></div>' : '');
     }
     return '<article class="cust" data-id="' + id + '">' + head + paste + body + '</article>';
   }
@@ -504,6 +515,8 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
       if (st) st.textContent = t.value.trim().length < 20 ? '' : d.err === 'amb' ? '⚠️ ตรวจประเภทไม่ชัดเจน กรุณากด "กรอกเอง"' : '❓ ไม่รู้จักรูปแบบข้อความนี้ ตรวจว่าก๊อปมาครบ หรือกด "กรอกเอง"';
       return;
     }
+    if (t.dataset.pb !== undefined) { c.pays[+t.dataset.pb].bank = t.value; commit(); return; }
+    if (t.dataset.pa !== undefined) { c.pays[+t.dataset.pa].amt = t.value; commit(); return; }
     if (t.dataset.rtxt !== undefined) { c.rl[+t.dataset.rtxt].t = t.value; syncRooms(c); commit(); return; }
     var f = t.dataset.f;
     if (!f || !c.manual) return;
@@ -522,6 +535,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
   });
   list.addEventListener('change', function(e){
     var t = e.target, c = findCust(t);
+    if (c && t.dataset.pb !== undefined) { renderBankList(); return; }
     if (!c || t.dataset.rsel === undefined) return;
     var k = +t.dataset.rsel, r = c.rl[k];
     if (t.value === '__other') { r.other = true; r.t = ''; } else { r.other = false; r.t = t.value; }
@@ -539,7 +553,14 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     if (b.dataset.radd) { c.rl.push({ t: '', x: false }); renderList(); commit(); return; }
     if (b.dataset.rx !== undefined) { var r = c.rl[+b.dataset.rx]; r.x = !r.x; syncRooms(c); renderList(); commit(); return; }
     if (b.dataset.rdel !== undefined) { c.rl.splice(+b.dataset.rdel, 1); syncRooms(c); renderList(); commit(); return; }
-    if (b.dataset.pay) { c.pay = b.dataset.pay; press(b); commit(); return; }
+    if (b.dataset.pay) {
+      c.pay = b.dataset.pay;
+      if (c.pay === 'paid' && !(c.pays || []).length) c.pays = [{ m: '', bank: '', amt: '' }];
+      renderList(); commit(); return;
+    }
+    if (b.dataset.pm) { c.pays[+b.dataset.pi].m = b.dataset.pm; renderList(); commit(); return; }
+    if (b.dataset.padd) { (c.pays = c.pays || []).push({ m: '', bank: '', amt: '' }); renderList(); commit(); return; }
+    if (b.dataset.pdel !== undefined) { c.pays.splice(+b.dataset.pdel, 1); renderList(); commit(); return; }
     if (b.dataset.bill !== undefined) { c.bill = b.dataset.bill === '1'; press(b); commit(); return; }
     if (b.classList.contains('x')) {
       var empty = !c.done && !c.name && !c.rooms;
@@ -605,53 +626,15 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
 
   /* ---------- money ---------- */
   $('#float').addEventListener('input', function(e){ S.float = e.target.value; commit(); });
-  $('#cash').addEventListener('input', function(e){ S.cash = e.target.value; commit(); });
   $('#note').addEventListener('input', function(e){ S.note = e.target.value; commit(); });
 
   function renderBankList(){
     var seen = {}, arr = [];
-    BANKS.concat(S.transfers.map(function(t){ return String(t.bank || '').trim(); })).forEach(function(b){
+    BANKS.concat(payList().map(function(t){ return String(t.bank || '').trim(); })).forEach(function(b){
       if (b && !seen[b.toLowerCase()]) { seen[b.toLowerCase()] = 1; arr.push(b); }
     });
     $('#bankList').innerHTML = arr.map(function(b){ return '<option value="' + esc(b) + '"></option>'; }).join('');
   }
-  var trList = $('#trList');
-  function renderTransfers(){
-    trList.innerHTML = S.transfers.map(function(t, i){
-      return '<div class="tr" data-id="' + t.id + '">' +
-        '<input data-f="bank" list="bankList" autocomplete="off" aria-label="ธนาคารที่โอน รายการ ' + (i + 1) + '" placeholder="ธนาคาร (พิมพ์เองได้)" value="' + esc(t.bank) + '">' +
-        '<div class="amt"><span>฿</span><input data-f="amt" inputmode="decimal" autocomplete="off" aria-label="จำนวนเงินโอน รายการ ' + (i + 1) + '" placeholder="0" value="' + esc(t.amt) + '"></div>' +
-        '<button type="button" class="x" aria-label="ลบรายการโอน ' + (i + 1) + '">✕</button></div>';
-    }).join('');
-  }
-  function findTr(el){
-    var row = el.closest('.tr');
-    if (!row) return null;
-    for (var i = 0; i < S.transfers.length; i++) if (S.transfers[i].id === row.dataset.id) return S.transfers[i];
-    return null;
-  }
-  function onTrInput(e){
-    var t = findTr(e.target);
-    if (!t || !e.target.dataset.f) return;
-    t[e.target.dataset.f] = e.target.value;
-    commit();
-  }
-  trList.addEventListener('input', onTrInput);
-  trList.addEventListener('change', function(e){ onTrInput(e); renderBankList(); });
-  trList.addEventListener('click', function(e){
-    var b = e.target.closest('button.x');
-    var t = b && findTr(b);
-    if (!t) return;
-    S.transfers = S.transfers.filter(function(x){ return x !== t; });
-    renderTransfers(); commit();
-  });
-  $('#addTr').addEventListener('click', function(){
-    S.transfers.push({ id: uid(), bank: '', amt: '' });
-    renderTransfers(); commit();
-    var ins = trList.querySelectorAll('input[data-f="bank"]');
-    if (ins.length) ins[ins.length - 1].focus();
-  });
-
   /* ---------- output text ---------- */
   function fmt(v){
     var s = String(v || '').replace(/[,\s฿]/g, '');
@@ -670,7 +653,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
   /* transfers grouped by bank (same name, case-insensitive), in order of first appearance */
   function groupTransfers(){
     var order = [], map = {};
-    S.transfers.forEach(function(t){
+    payList().filter(function(p){ return p.m === 'transfer'; }).forEach(function(t){
       var name = String(t.bank || '').trim(), amt = String(t.amt || '').trim();
       if (!name && !amt) return;
       var key = (name || 'ไม่ระบุธนาคาร').toLowerCase();
@@ -688,10 +671,22 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     if (parts.length === 1) return g.name + ' ' + parts[0];
     return g.name + ' ' + parts.join(' + ') + (g.total !== null ? ' = รวม ' + g.total.toLocaleString('en-US') : '');
   }
+  function payList(){
+    var arr = [];
+    S.customers.forEach(function(c){ if (c.done && c.pay === 'paid') (c.pays || []).forEach(function(p){ arr.push(p); }); });
+    return arr;
+  }
+  function cashTotal(){
+    return payList().filter(function(p){ return p.m === 'cash'; }).reduce(function(a, p){ return a + (num(p.amt) || 0); }, 0);
+  }
   function updateTrSum(){
-    $('#trSum').innerHTML = groupTransfers().filter(function(g){ return g.items.length > 1 && g.total !== null; }).map(function(g){
-      return '<span class="sumchip">' + esc(g.name) + ' รวม <b>' + g.total.toLocaleString('en-US') + '</b></span>';
-    }).join('');
+    var chip = function(n, v){ return '<span class="sumchip">' + esc(n) + ' <b>' + v.toLocaleString('en-US') + '</b></span>'; };
+    var h = '', ct = cashTotal();
+    if (ct) h += chip('เงินสด', ct);
+    groupTransfers().forEach(function(g){ if (g.total !== null) h += chip(g.name, g.total); });
+    var miss = payList().filter(function(p){ return !p.m; }).length;
+    if (miss) h += '<span class="sumchip">⚠️ ยังไม่เลือกวิธีชำระ ' + miss + ' รายการ</span>';
+    $('#trSum').innerHTML = h;
   }
   var guestKey = null;
   function updateGuestList(){
@@ -747,7 +742,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     roomLines().forEach(function(x){ L.push(x); });
     L.push('');
     L.push('💵 Float: ' + (fmt(S.float) || '-'));
-    L.push('💰 Cash: ' + (fmt(S.cash) || '-'));
+    L.push('💰 Cash: ' + (cashTotal() ? cashTotal().toLocaleString('en-US') : '-'));
     var tg = groupTransfers();
     if (!tg.length) L.push('🏦 โอนธนาคาร: -');
     else {
@@ -811,8 +806,8 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
 
   /* ---------- boot ---------- */
   function renderAll(){
-    renderList(); renderRooms(); renderTransfers(); renderBankList();
-    $('#float').value = S.float || ''; $('#cash').value = S.cash || ''; $('#note').value = S.note || '';
+    renderList(); renderRooms(); renderBankList();
+    $('#float').value = S.float || ''; $('#note').value = S.note || '';
     updateOut();
   }
   try {
