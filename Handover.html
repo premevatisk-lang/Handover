@@ -118,6 +118,10 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
 .prow>input{flex:1 1 150px;width:auto}
 .prow .amt{flex:1 1 120px}
 .prow .x{flex:none}
+.extras{display:grid;gap:10px}
+.extras:not(:empty){margin-bottom:10px}
+.extra{display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px}
+.extra .r1{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .lock{margin:0;color:var(--muted);font-size:13px}
 /* rooms */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
@@ -217,7 +221,12 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
       <div class="amt"><label for="float">Float</label><span>฿</span><input id="float" inputmode="decimal" autocomplete="off" placeholder="0"></div>
     </div>
     <div>
-      <span class="lb">สรุปยอดชำระ (รวมอัตโนมัติจากช่อง "ชำระแล้ว" ของลูกค้าแต่ละท่าน)</span>
+      <span class="lb">รับเงินอื่นๆ ที่ไม่เกี่ยวกับรายการจองวันนี้ (เช่น จ่ายมาวันเข้าพัก, ค่าเตียงเสริม)</span>
+      <div class="extras" id="exList"></div>
+      <button type="button" class="add" id="addEx">+ เพิ่มรายการรับเงิน</button>
+    </div>
+    <div>
+      <span class="lb">สรุปยอดชำระ (รวมอัตโนมัติจากลูกค้าแต่ละท่านและรายการรับเงินอื่นๆ)</span>
       <div class="tr-sum" id="trSum"></div>
     </div>
     <datalist id="bankList"></datalist>
@@ -391,10 +400,10 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
   function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, rl: [], pays: [], name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
   function sampleState(){
     var c = Object.assign(blank(), parseBooking(SAMPLE), { done: true });
-    return { customers: [c], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], note: '' };
+    return { customers: [c], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
   }
   function freshState(){
-    return { customers: [blank()], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], note: '' };
+    return { customers: [blank()], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
   }
   function load(){
     try {
@@ -404,6 +413,8 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
         if (s && Array.isArray(s.customers) && s.rooms && typeof s.rooms === 'object' && Array.isArray(s.transfers)) {
           if (!s.names || typeof s.names !== 'object') s.names = {};
           if (!Array.isArray(s.roomTypes)) s.roomTypes = [];
+          if (!Array.isArray(s.extras)) s.extras = [];
+          if (!Array.isArray(s.banks)) s.banks = [];
           if (!s.v) {
             s.customers.forEach(function(c){ c.rooms = String(c.rooms || '').split('\n').map(shortRoom).join('\n'); });
             s.v = 2;
@@ -535,7 +546,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
   });
   list.addEventListener('change', function(e){
     var t = e.target, c = findCust(t);
-    if (c && t.dataset.pb !== undefined) { renderBankList(); return; }
+    if (c && t.dataset.pb !== undefined) { rememberBank(t.value); renderBankList(); return; }
     if (!c || t.dataset.rsel === undefined) return;
     var k = +t.dataset.rsel, r = c.rl[k];
     if (t.value === '__other') { r.other = true; r.t = ''; } else { r.other = false; r.t = t.value; }
@@ -628,9 +639,64 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
   $('#float').addEventListener('input', function(e){ S.float = e.target.value; commit(); });
   $('#note').addEventListener('input', function(e){ S.note = e.target.value; commit(); });
 
+  function rememberBank(v){
+    v = String(v || '').trim();
+    if (!v) return;
+    var k = v.toLowerCase();
+    if (BANKS.concat(S.banks).some(function(b){ return b.toLowerCase() === k; })) return;
+    S.banks.push(v); save();
+  }
+  /* ---------- other (non-reservation) payments ---------- */
+  function hasEx(e){ return !!(String(e.who || '').trim() || String(e.note || '').trim() || String(e.amt || '').trim() || e.m); }
+  function exHTML(r, k){
+    return '<div class="extra" data-eid="' + r.id + '"><div class="r1">' +
+      '<input data-ew autocomplete="off" aria-label="ชื่อลูกค้าหรือห้อง รายการ ' + (k + 1) + '" placeholder="ชื่อลูกค้า / ห้อง" value="' + esc(r.who) + '">' +
+      '<input data-en autocomplete="off" aria-label="รายการ ' + (k + 1) + '" placeholder="รายการ เช่น ค่าเตียงเสริม" value="' + esc(r.note) + '"></div>' +
+      '<div class="prow"><div class="seg" role="group" aria-label="วิธีชำระ รายการ ' + (k + 1) + '">' +
+      '<button type="button" data-em="cash" aria-pressed="' + (r.m === 'cash') + '">เงินสด</button>' +
+      '<button type="button" data-em="transfer" aria-pressed="' + (r.m === 'transfer') + '">โอนธนาคาร</button></div>' +
+      (r.m === 'transfer' ? '<input data-eb list="bankList" autocomplete="off" aria-label="ธนาคาร" placeholder="ธนาคาร (พิมพ์เองได้)" value="' + esc(r.bank) + '">' : '') +
+      '<div class="amt"><span>฿</span><input data-ea inputmode="decimal" autocomplete="off" aria-label="จำนวนเงิน" placeholder="จำนวนเงิน" value="' + esc(r.amt) + '"></div>' +
+      '<button type="button" class="x" data-edel="1" aria-label="ลบรายการรับเงิน ' + (k + 1) + '">✕</button></div></div>';
+  }
+  function renderExtras(){ $('#exList').innerHTML = S.extras.map(exHTML).join(''); }
+  function exOf(el){
+    var row = el.closest('.extra'), id = row && row.dataset.eid;
+    return S.extras.filter(function(r){ return r.id === id; })[0];
+  }
+  var exList = $('#exList');
+  exList.addEventListener('input', function(e){
+    var t = e.target, r = exOf(t);
+    if (!r) return;
+    if (t.dataset.ew !== undefined) r.who = t.value;
+    else if (t.dataset.en !== undefined) r.note = t.value;
+    else if (t.dataset.eb !== undefined) r.bank = t.value;
+    else if (t.dataset.ea !== undefined) r.amt = t.value;
+    commit();
+  });
+  exList.addEventListener('change', function(e){
+    if (e.target.dataset.eb !== undefined) { rememberBank(e.target.value); renderBankList(); }
+  });
+  exList.addEventListener('click', function(e){
+    var b = e.target.closest('button'), r = b && exOf(b);
+    if (!r) return;
+    if (b.dataset.em) { r.m = b.dataset.em; renderExtras(); commit(); return; }
+    if (b.dataset.edel) {
+      if (!hasEx(r) || b.dataset.armed) { S.extras = S.extras.filter(function(x){ return x !== r; }); renderExtras(); commit(); }
+      else {
+        b.dataset.armed = '1'; b.textContent = 'ลบ?'; b.classList.add('armed');
+        setTimeout(function(){ if (b.isConnected) { delete b.dataset.armed; b.textContent = '✕'; b.classList.remove('armed'); } }, 3000);
+      }
+    }
+  });
+  $('#addEx').addEventListener('click', function(){
+    S.extras.push({ id: uid(), who: '', note: '', m: '', bank: '', amt: '' });
+    renderExtras(); commit();
+    var ins = exList.querySelectorAll('[data-ew]'); if (ins.length) ins[ins.length - 1].focus();
+  });
   function renderBankList(){
     var seen = {}, arr = [];
-    BANKS.concat(payList().map(function(t){ return String(t.bank || '').trim(); })).forEach(function(b){
+    BANKS.concat(S.banks).concat(payList().map(function(t){ return String(t.bank || '').trim(); })).forEach(function(b){
       if (b && !seen[b.toLowerCase()]) { seen[b.toLowerCase()] = 1; arr.push(b); }
     });
     $('#bankList').innerHTML = arr.map(function(b){ return '<option value="' + esc(b) + '"></option>'; }).join('');
@@ -674,6 +740,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
   function payList(){
     var arr = [];
     S.customers.forEach(function(c){ if (c.done && c.pay === 'paid') (c.pays || []).forEach(function(p){ arr.push(p); }); });
+    S.extras.forEach(function(e){ if (hasEx(e)) arr.push(e); });
     return arr;
   }
   function cashTotal(){
@@ -715,6 +782,13 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     L.push('🟢 ว่าง (' + vacR.length + '): ' + (vacR.join(', ') || '-'));
     return L;
   }
+  /* short payment summary for a reservation, e.g. "เงินสด 500 + ทีทีบี 290" */
+  function payBrief(c){
+    return (c.pays || []).filter(function(p){ return p.m; }).map(function(p){
+      var a = fmt(p.amt), n = p.m === 'cash' ? 'เงินสด' : (String(p.bank || '').trim() || 'โอน');
+      return n + (a ? ' ' + a : '');
+    }).join(' + ');
+  }
   function buildRooms(){ return ['🏨 สถานะห้อง ' + todayStr, ''].concat(roomLines()).join('\n'); }
   function buildText(){
     var L = [];
@@ -735,9 +809,19 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
       L.push('   📅 ' + short(c.cin) + ' - ' + short(c.cout));
       String(c.rooms || '').split('\n').filter(function(r){ return r.trim(); }).forEach(function(r){ L.push('   🏨 ' + r.trim()); });
       L.push('   🌙 ' + (c.nights || '-') + ' คืน');
-      var payTxt = c.pay === 'paid' ? '🟢 ชำระแล้ว' : '🔴 ยังไม่ชำระ';
+      var pb = c.pay === 'paid' ? payBrief(c) : '';
+      var payTxt = c.pay === 'paid' ? '🟢 ชำระแล้ว' + (pb ? ' (' + pb + ')' : '') : '🔴 ยังไม่ชำระ';
       L.push('   ' + payTxt + (c.src && c.src !== 'normal' ? '' : ' | ' + (c.bill ? '🧾 ออกบิล' : '🚫 ไม่ออกบิล')));
     });
+    var ex = S.extras.filter(hasEx);
+    if (ex.length) {
+      L.push(''); L.push('➕ รับเงินนอกรายการจอง');
+      ex.forEach(function(e){
+        var who = String(e.who || '').trim() || '-', nt = String(e.note || '').trim(), bk = String(e.bank || '').trim(), am = fmt(e.amt);
+        var how = e.m === 'cash' ? 'เงินสด' : e.m === 'transfer' ? 'โอน' + (bk ? ' ' + bk : '') : 'ยังไม่ระบุวิธีชำระ';
+        L.push('   • ' + who + (nt ? ' – ' + nt : '') + ': ' + how + (am ? ' ' + am : ''));
+      });
+    }
     L.push('');
     roomLines().forEach(function(x){ L.push(x); });
     L.push('');
@@ -799,14 +883,14 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
       return;
     }
     delete resetBtn.dataset.armed; resetBtn.textContent = 'เริ่มกะใหม่'; resetBtn.classList.remove('armed');
-    var rt = S.roomTypes; S = freshState(); S.roomTypes = rt;
+    var rt = S.roomTypes, bk = S.banks; S = freshState(); S.roomTypes = rt; S.banks = bk;
     renderAll(); save();
     flash('ล้างข้อมูลแล้ว');
   });
 
   /* ---------- boot ---------- */
   function renderAll(){
-    renderList(); renderRooms(); renderBankList();
+    renderList(); renderRooms(); renderBankList(); renderExtras();
     $('#float').value = S.float || ''; $('#note').value = S.note || '';
     updateOut();
   }
