@@ -15,7 +15,7 @@
   --bg:#F1F4F3;--surface:#FFFFFF;--surface-2:#E7ECEA;--fg:#16201D;--muted:#58675F;--line:#D3DBD7;
   --accent:#2B4C8F;--accent-fg:#FFFFFF;
   --ok:#1D7658;--ok-fg:#FFFFFF;--warn:#A05F00;--warn-fg:#FFFFFF;
-  --bad:#B3261E;--bad-fg:#FFFFFF;--bill:#6B3FA0;--bill-fg:#FFFFFF;--nobill:#4A5560;--nobill-fg:#FFFFFF;
+  --bad:#B3261E;--bad-fg:#FFFFFF;--bill:#6B3FA0;--bill-fg:#FFFFFF;--nobill:#4A5560;--nobill-fg:#FFFFFF;--sky:#1A5FB4;--sky-fg:#FFFFFF;--bd-normal:#0A7A2F;--bd-ascend:#D0101B;--bd-thai:#0B5FD8;--bd-fg:#FFFFFF;
   --font-body:"IBM Plex Sans Thai",system-ui,"Noto Sans Thai",sans-serif;
   --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
@@ -23,14 +23,14 @@
   :root:not([data-theme="light"]){
     --bg:#0F1513;--surface:#171F1C;--surface-2:#222C28;--fg:#E6EEEA;--muted:#9BAAA3;--line:#2E3B36;
     --accent:#9DB9F2;--accent-fg:#0F1513;
-    --ok:#46BC92;--ok-fg:#0B1512;--warn:#EBAA45;--warn-fg:#17110A;--bad:#F08A82;--bad-fg:#2A0B08;--bill:#C3A6F0;--bill-fg:#1A0F2B;--nobill:#8D99A3;--nobill-fg:#10161A;
+    --ok:#46BC92;--ok-fg:#0B1512;--warn:#EBAA45;--warn-fg:#17110A;--bad:#F08A82;--bad-fg:#2A0B08;--bill:#C3A6F0;--bill-fg:#1A0F2B;--nobill:#8D99A3;--nobill-fg:#10161A;--sky:#6FB1F2;--sky-fg:#0A1626;--bd-normal:#3FE07E;--bd-ascend:#FF5B54;--bd-thai:#58A6FF;--bd-fg:#07121C;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0F1513;--surface:#171F1C;--surface-2:#222C28;--fg:#E6EEEA;--muted:#9BAAA3;--line:#2E3B36;
   --accent:#9DB9F2;--accent-fg:#0F1513;
-  --ok:#46BC92;--ok-fg:#0B1512;--warn:#EBAA45;--warn-fg:#17110A;--bad:#F08A82;--bad-fg:#2A0B08;--bill:#C3A6F0;--bill-fg:#1A0F2B;--nobill:#8D99A3;--nobill-fg:#10161A;
+  --ok:#46BC92;--ok-fg:#0B1512;--warn:#EBAA45;--warn-fg:#17110A;--bad:#F08A82;--bad-fg:#2A0B08;--bill:#C3A6F0;--bill-fg:#1A0F2B;--nobill:#8D99A3;--nobill-fg:#10161A;--sky:#6FB1F2;--sky-fg:#0A1626;--bd-normal:#3FE07E;--bd-ascend:#FF5B54;--bd-thai:#58A6FF;--bd-fg:#07121C;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -74,6 +74,21 @@ textarea{resize:vertical;line-height:1.45}
 /* customers */
 #custList{display:grid;gap:12px}
 .cust{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:12px;min-width:0}
+.cust[data-src="normal"]{border:6px solid var(--bd-normal);padding:10px}
+.cust[data-src="ascend"]{border:6px solid var(--bd-ascend);padding:10px}
+.cust[data-src="thai"]{border:6px solid var(--bd-thai);padding:10px}
+.cust[data-src="normal"] .pill{background:var(--bd-normal);color:var(--bd-fg)}
+.cust[data-src="ascend"] .pill{background:var(--bd-ascend);color:var(--bd-fg)}
+.cust[data-src="thai"] .pill{background:var(--bd-thai);color:var(--bd-fg)}
+.cust.collapsed{padding:0}
+.csum{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;width:100%;min-height:52px;padding:8px 14px;background:none;border:0;text-align:left;font-weight:600;color:inherit}
+.csum .cd{grid-column:1/-1;font-weight:500;font-size:14px;line-height:1.4}
+.csum .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pw{margin:0;padding:8px 12px;border-radius:8px;border-left:4px solid var(--line);background:var(--surface-2);font-size:14px}
+.pw:empty{display:none}
+.pw.warn{border-color:var(--warn);font-weight:600}
+.pw.ok{border-color:var(--ok)}
+.pw.bad{border-color:var(--bad)}
 .cust-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nm{font-weight:500}
 .x{min-width:44px;min-height:44px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted)}
@@ -354,9 +369,18 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     var thb = tk.indexOf('THB');
     var pt = thb >= 0 ? (tk[thb + 1] || '') : '';
     var paid = /paid|success|complete/i.test(pt) && !/unpaid|pending/i.test(pt);
-    return { code: code, name: name, cin: cin, cout: cout, nights: diffNights(cin, cout), rooms: ascendRoom(tk[dIdx[0] - 1]), pay: paid ? 'paid' : 'unpaid', bill: false };
+    return { code: code, name: name, cin: cin, cout: cout, nights: diffNights(cin, cout), rooms: ascendRoom(tk[dIdx[0] - 1]), pay: paid ? 'paid' : 'unpaid', bill: false, price: ascendPrice(tk) };
   }
-  /* Thai Tour "Confirm Booking": "Check-In : Wed 21 Oct 26" -> 21/10/2026 */
+  function priceNum(v){ var n = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(n) ? String(n) : ''; }
+  /* Ascend: price is looked for next to the "THB" cell (position is an estimate) */
+  function ascendPrice(tk){
+    var re1 = /^(?:THB|฿)\s*([\d,]+(?:\.\d+)?)$/i, re2 = /^([\d,]+(?:\.\d+)?)\s*(?:THB|฿|บาท)$/i, m, i;
+    for (i = 0; i < tk.length; i++) { m = tk[i].match(re1) || tk[i].match(re2); if (m) return priceNum(m[1]); }
+    var thb = tk.indexOf('THB'), c = thb < 0 ? [] : [tk[thb - 1], tk[thb + 2]];
+    for (i = 0; i < c.length; i++) if (c[i] && /^[\d,]+(\.\d+)?$/.test(c[i]) && (parseFloat(c[i].replace(/,/g, '')) >= 100 || /\./.test(c[i]))) return priceNum(c[i]);
+    return '';
+  }
+  /* Thai Tour "Confirm Booking\": "Check-In : Wed 21 Oct 26" -> 21/10/2026 */
   function thDate(v){
     var m = String(v || '').match(/(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{2,4})/);
     var mo = m && MON[m[2].toLowerCase()];
@@ -376,9 +400,28 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
       var r = m[1].replace(/\s*[-–]\s*\(\s*[\d,.]+\s*Baht\s*\)\s*$/i, '').replace(/\(\s*Key\s*Deposit[^)]*\)/i, '').replace(/\s+/g, ' ').trim();
       if (r) rooms.push(r + (/extra\s*bed/i.test(m[1]) ? ' ' + EXB : ''));
     }
-    return { code: code, name: name, cin: cin, cout: cout, nights: n, rooms: rooms.join('\n'), pay: 'unpaid', bill: false };
+    return { code: code, name: name, cin: cin, cout: cout, nights: n, rooms: rooms.join('\n'), pay: 'unpaid', bill: false, price: priceNum(g(/Total\s*Price\s*[:：]\s*([\d,]+(?:\.\d+)?)/i)) };
   }
-  var PARSERS = { normal: parseBooking, ascend: parseAscend, thai: parseThai };
+  /* normal booking, "รายละเอียดการจองและสรุปยอดเงิน" format */
+  function parseSummary(t){
+    if (!/ชื่อผู้เข้าพัก\s*[:：]/.test(t)) return null;
+    var g = function(re){ var m = t.match(re); return m ? m[1].trim() : ''; };
+    var D = '(\\d{1,2}\\/\\d{1,2}\\/\\d{4})';
+    var name = g(/ชื่อผู้เข้าพัก\s*[:：]\s*(.+)/), cin = g(new RegExp('วันเช็คอิน\\s*[:：]\\s*' + D)), cout = g(new RegExp('วันเช็คเอา\\S*\\s*[:：]\\s*' + D));
+    if (!name || !cin) return null;
+    var n = g(/จำนวน\s*[:：]\s*(\d+)\s*คืน/) || diffNights(cin, cout), rooms = [];
+    t.split(/\r?\n/).forEach(function(ln){
+      var m = ln.match(/^\s*ห้องที่\s*\d+\s*[:：]\s*(.+)$/);
+      if (m) {
+        var x = m[1].trim().match(/^(.+?)\s*(\([^)]*\))?\s*$/);
+        rooms.push('(' + x[1] + ')' + (x[2] ? ' ' + x[2] : ''));
+      } else if (rooms.length && /เตียงเสริม|extra\s*bed/i.test(ln) && !/ไม่(มี|รับ|เอา|ต้องการ)?\s*เตียงเสริม/.test(ln) && rooms[rooms.length - 1].indexOf(EXB) < 0) rooms[rooms.length - 1] += ' ' + EXB;
+    });
+    var price = priceNum(g(/ยอดชำระรวม\s*[:：]\s*([\d,]+(?:\.\d+)?)/));
+    if (!price) { var sum = 0, any = false, re = /=\s*([\d,]+(?:\.\d+)?)\s*บาท/g, m2; while ((m2 = re.exec(t)) !== null) { sum += parseFloat(m2[1].replace(/,/g, '')); any = true; } if (any) price = String(sum); }
+    return { name: name, cin: cin, cout: cout, nights: n, rooms: rooms.join('\n'), bill: false, price: price };
+  }
+  var PARSERS = { normal: function(t){ return parseSummary(t) || parseBooking(t); }, ascend: parseAscend, thai: parseThai };
   var TYPE_NAME = { normal: 'จองปกติ', ascend: 'Ascend', thai: 'ไทยทัวร์' };
   /* auto-detect: every parser must recognise its own signature; exactly one match is accepted */
   function detect(text){
@@ -397,7 +440,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
   }
 
   /* ---------- state ---------- */
-  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, rl: [], pays: [], name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
+  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, collapsed: false, rl: [], pays: [], price: '', priceAuto: false, name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
   function sampleState(){
     var c = Object.assign(blank(), parseBooking(SAMPLE), { done: true });
     return { customers: [c], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
@@ -443,8 +486,17 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     var id = c.id, src = c.src || 'normal', isAsc = src === 'ascend', isAg = src === 'ascend' || src === 'thai';
     var locked = c.done && !c.manual, ro = locked ? ' readonly' : '';
     var label = c.name || (isAg && c.code ? '#' + c.code : '');
+    if (c.done && c.collapsed) {
+      var cn = payNote(c), pb = payBrief(c), pr = num(c.price);
+      var st = c.pay === 'paid' ? '🟢 ชำระแล้ว' + (pb ? ' · ' + pb : (pr !== null ? ' · ฿' + pr.toLocaleString('en-US') : '')) : '🔴 ยังไม่ชำระ' + (pr !== null ? ' · ฿' + pr.toLocaleString('en-US') : '');
+      if (cn.cls === 'warn') st += ' ⚠️';
+      return '<article class="cust collapsed" data-id="' + id + '" data-src="' + src + '"><button type="button" class="csum" data-toggle="1" aria-expanded="false" aria-label="ขยายลูกค้า ' + (i + 1) + '">' +
+        '<span class="cn">' + (i + 1) + '. ' + esc(label || '(ยังไม่มีชื่อ)') + '</span><span aria-hidden="true">▾</span>' +
+        '<span class="cd">📅 ' + esc(short(c.cin) + ' - ' + short(c.cout)) + ' · ' + st + '</span></button></article>';
+    }
     var head = '<div class="cust-head"><h3>ลูกค้า ' + (i + 1) + (label ? ' · <span class="nm">' + esc(label) + '</span>' : '') + '</h3>' +
       (c.done ? '<span class="pill">' + (c.manual ? 'กรอกเอง' : 'ตรวจพบ: ' + (TYPE_NAME[src] || src)) + '</span>' : '') +
+      (c.done ? '<button type="button" class="tog" data-toggle="1" aria-expanded="true" aria-label="ย่อลูกค้า ' + (i + 1) + '">▴ ย่อ</button>' : '') +
       '<button type="button" class="x" aria-label="ลบลูกค้า ' + (i + 1) + '">✕</button></div>';
     var typeSeg = '<div><span class="lb">ประเภทการจอง</span><div class="seg" role="group" aria-label="ประเภทการจอง">' +
       [['normal','จองปกติ'],['ascend','จองจาก Ascend'],['thai','ไทยทัวร์']].map(function(k){
@@ -483,6 +535,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
           (c.manual ? '' : rooms) +
           '<div class="f"><label for="k-' + id + '">จำนวนคืน</label><input id="k-' + id + '" data-f="nights" type="number" min="0" inputmode="numeric"' + ro + ' value="' + esc(c.nights) + '"></div>' +
         '</div>' + (c.manual ? rooms : '') +
+        '<div class="amt" style="max-width:280px"><label for="pr-' + id + '">ราคารวม (บาท)' + (c.priceAuto && !c.manual ? ' · ดึงจากข้อความ' : '') + '</label><span>฿</span><input id="pr-' + id + '" data-f="price" inputmode="decimal" autocomplete="off"' + (c.priceAuto && !c.manual ? ' readonly' : '') + ' placeholder="ไม่พบราคา ใส่เอง" value="' + esc(c.price) + '"></div>' +
         '<div class="seg-row">' +
           '<div><span class="lb">สถานะการชำระเงิน</span><div class="seg" role="group" aria-label="สถานะการชำระเงิน">' +
             '<button type="button" data-pay="paid" aria-pressed="' + (c.pay === 'paid') + '">ชำระแล้ว</button>' +
@@ -498,11 +551,39 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
             (r.m === 'transfer' ? '<input data-pb="' + k + '" list="bankList" autocomplete="off" aria-label="ธนาคาร" placeholder="ธนาคาร (พิมพ์เองได้)" value="' + esc(r.bank) + '">' : '') +
             '<div class="amt"><span>฿</span><input data-pa="' + k + '" inputmode="decimal" autocomplete="off" aria-label="จำนวนเงิน" placeholder="จำนวนเงิน" value="' + esc(r.amt) + '"></div>' +
             '<button type="button" class="x" data-pdel="' + k + '" aria-label="ลบรายการชำระ ' + (k + 1) + '">✕</button></div>';
-        }).join('') + '<button type="button" class="link" data-padd="1">+ เพิ่มรายการชำระ</button></div>' : '');
+        }).join('') + '<button type="button" class="link" data-padd="1">+ เพิ่มรายการชำระ</button></div>' : '') +
+        (function(){ var n = payNote(c); return '<p class="pw' + (n.cls ? ' ' + n.cls : '') + '" id="w-' + id + '" role="status">' + esc(n.text) + '</p>'; })();
     }
-    return '<article class="cust" data-id="' + id + '">' + head + paste + body + '</article>';
+    return '<article class="cust" data-id="' + id + '"' + (c.done ? ' data-src="' + src + '"' : '') + '>' + head + paste + body + '</article>';
   }
-  function renderList(){
+  /* re-render without losing scroll position or the field being typed in */
+  function keepView(fn){
+    var a = document.activeElement, sel = null, y = window.scrollY, ss = null, se = null;
+    if (a && a !== document.body && a.attributes) {
+      var box = a.closest('[data-id],[data-eid]'), parts = [];
+      for (var i = 0; i < a.attributes.length; i++) {
+        var at = a.attributes[i];
+        if (at.name.indexOf('data-') === 0) parts.push('[' + at.name + '="' + at.value.replace(/["\\]/g, '\\$&') + '"]');
+      }
+      if (box) {
+        var bk = box.hasAttribute('data-id') ? '[data-id="' + box.getAttribute('data-id') + '"]' : '[data-eid="' + box.getAttribute('data-eid') + '"]';
+        if (a.id) sel = bk + ' [id="' + a.id + '"]';
+        else if (parts.length) sel = bk + ' ' + a.tagName.toLowerCase() + parts.join('');
+      } else if (a.id) sel = '[id="' + a.id + '"]';
+      try { ss = a.selectionStart; se = a.selectionEnd; } catch (e) {}
+    }
+    fn();
+    window.scrollTo(0, y);
+    if (sel) {
+      var el = document.querySelector(sel);
+      if (el) {
+        try { el.focus({ preventScroll: true }); if (ss !== null && el.setSelectionRange) el.setSelectionRange(ss, se); } catch (e) {}
+        window.scrollTo(0, y);
+      }
+    }
+  }
+  function renderList(){ keepView(renderListRaw); }
+  function renderListRaw(){
     list.innerHTML = S.customers.map(custHTML).join('');
   }
   function findCust(el){
@@ -521,7 +602,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     if (!c) return;
     if (t.classList.contains('paste')) {
       var d = detect(t.value);
-      if (d.p) { Object.assign(c, d.p, { done: true, manual: false, rl: [] }); learn(c.rooms); renderList(); commit(); return; }
+      if (d.p) { Object.assign(c, d.p, { done: true, manual: false, collapsed: false, rl: [], price: d.p.price || '', priceAuto: !!d.p.price }); learn(c.rooms); renderList(); commit(); return; }
       var st = document.getElementById('s-' + c.id);
       if (st) st.textContent = t.value.trim().length < 20 ? '' : d.err === 'amb' ? '⚠️ ตรวจประเภทไม่ชัดเจน กรุณากด "กรอกเอง"' : '❓ ไม่รู้จักรูปแบบข้อความนี้ ตรวจว่าก๊อปมาครบ หรือกด "กรอกเอง"';
       return;
@@ -530,6 +611,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     if (t.dataset.pa !== undefined) { c.pays[+t.dataset.pa].amt = t.value; commit(); return; }
     if (t.dataset.rtxt !== undefined) { c.rl[+t.dataset.rtxt].t = t.value; syncRooms(c); commit(); return; }
     var f = t.dataset.f;
+    if (f === 'price' && !c.priceAuto && !c.manual) { c.price = t.value; commit(); return; }
     if (!f || !c.manual) return;
     var art = t.closest('.cust');
     if (f === 'cin' || f === 'cout') {
@@ -559,6 +641,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     if (!b) return;
     var c = findCust(b);
     if (!c) return;
+    if (b.dataset.toggle) { c.collapsed = !c.collapsed; renderList(); commit(); return; }
     if (b.dataset.src) { c.src = b.dataset.src; renderList(); commit(); return; }
     if (b.dataset.manual) { if (c.src === 'auto') c.src = 'normal'; c.done = true; c.manual = true; c.rl = [{ t: '', x: false }]; renderList(); commit(); return; }
     if (b.dataset.radd) { c.rl.push({ t: '', x: false }); renderList(); commit(); return; }
@@ -566,11 +649,11 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     if (b.dataset.rdel !== undefined) { c.rl.splice(+b.dataset.rdel, 1); syncRooms(c); renderList(); commit(); return; }
     if (b.dataset.pay) {
       c.pay = b.dataset.pay;
-      if (c.pay === 'paid' && !(c.pays || []).length) c.pays = [{ m: '', bank: '', amt: '' }];
+      if (c.pay === 'paid' && !(c.pays || []).length) { var rm = remaining(c); c.pays = [{ m: '', bank: '', amt: rm !== null ? String(rm) : '' }]; }
       renderList(); commit(); return;
     }
     if (b.dataset.pm) { c.pays[+b.dataset.pi].m = b.dataset.pm; renderList(); commit(); return; }
-    if (b.dataset.padd) { (c.pays = c.pays || []).push({ m: '', bank: '', amt: '' }); renderList(); commit(); return; }
+    if (b.dataset.padd) { var rm2 = remaining(c); (c.pays = c.pays || []).push({ m: '', bank: '', amt: rm2 !== null ? String(rm2) : '' }); renderList(); commit(); return; }
     if (b.dataset.pdel !== undefined) { c.pays.splice(+b.dataset.pdel, 1); renderList(); commit(); return; }
     if (b.dataset.bill !== undefined) { c.bill = b.dataset.bill === '1'; press(b); commit(); return; }
     if (b.classList.contains('x')) {
@@ -586,6 +669,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
   });
 
   function addCard(src){
+    S.customers.forEach(function(x){ if (x.done) x.collapsed = true; });
     S.customers.push(blank(src));
     renderList(); commit();
     var ps = list.querySelectorAll('.paste');
@@ -607,7 +691,8 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     el.innerHTML = html || '<p class="empty">' + (kind === 'pending' ? 'ไม่มีห้องให้เลือก' : 'ไม่มีห้องว่าง') + '</p>';
   }
   function countState(v){ return ALL.filter(function(c){ return (S.rooms[c] || null) === v; }).length; }
-  function renderRooms(){
+  function renderRooms(){ keepView(renderRoomsRaw); }
+  function renderRoomsRaw(){
     fillRooms($('#r-in'), function(){ return true; }, 'in');
     fillRooms($('#r-pend'), function(c){ return S.rooms[c] !== 'in'; }, 'pending');
     var pendCodes = ALL.filter(function(c){ return S.rooms[c] === 'pending'; });
@@ -659,7 +744,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
       '<div class="amt"><span>฿</span><input data-ea inputmode="decimal" autocomplete="off" aria-label="จำนวนเงิน" placeholder="จำนวนเงิน" value="' + esc(r.amt) + '"></div>' +
       '<button type="button" class="x" data-edel="1" aria-label="ลบรายการรับเงิน ' + (k + 1) + '">✕</button></div></div>';
   }
-  function renderExtras(){ $('#exList').innerHTML = S.extras.map(exHTML).join(''); }
+  function renderExtras(){ keepView(function(){ $('#exList').innerHTML = S.extras.map(exHTML).join(''); }); }
   function exOf(el){
     var row = el.closest('.extra'), id = row && row.dataset.eid;
     return S.extras.filter(function(r){ return r.id === id; })[0];
@@ -789,6 +874,27 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
       return n + (a ? ' ' + a : '');
     }).join(' + ');
   }
+  function remaining(c){
+    var pr = num(c.price), paid = (c.pays || []).reduce(function(a, p){ return a + (num(p.amt) || 0); }, 0);
+    return pr !== null && pr > paid ? pr - paid : null;
+  }
+  function payNote(c){
+    var pr = num(c.price), pays = c.pays || [], paid = pays.reduce(function(a, p){ return a + (num(p.amt) || 0); }, 0);
+    var f = function(n){ return n.toLocaleString('en-US'); };
+    if (c.pay !== 'paid') return pr !== null ? { cls: 'bad', text: '🔴 ยังไม่ชำระ — ต้องเก็บ ' + f(pr) + ' บาท' } : { cls: '', text: '' };
+    if (!pays.some(function(p){ return num(p.amt) > 0; })) return { cls: 'warn', text: '⚠️ กดชำระแล้ว แต่ยังไม่ได้ใส่ยอดที่รับ' + (pr !== null ? ' (ราคา ' + f(pr) + ' บาท)' : '') };
+    if (pays.some(function(p){ return !p.m; })) return { cls: 'warn', text: '⚠️ มีรายการชำระที่ยังไม่เลือกเงินสด/โอน' };
+    if (pr === null) return { cls: '', text: 'รับแล้ว ' + f(paid) + ' บาท · ยังไม่มีราคา ใส่ราคารวมเพื่อเทียบยอด' };
+    if (paid < pr) return { cls: 'warn', text: '⚠️ รับเงิน ' + f(paid) + ' ขาดอีก ' + f(pr - paid) + ' บาท' };
+    if (paid > pr) return { cls: 'warn', text: '⚠️ รับเงิน ' + f(paid) + ' เกินราคา ' + f(paid - pr) + ' บาท' };
+    return { cls: 'ok', text: '✅ รับครบ ' + f(paid) + ' บาท ตรงกับราคา' };
+  }
+  function updateWarn(c){
+    var el = document.getElementById('w-' + c.id);
+    if (!el) return;
+    var n = payNote(c);
+    el.className = 'pw' + (n.cls ? ' ' + n.cls : ''); el.textContent = n.text;
+  }
   function buildRooms(){ return ['🏨 สถานะห้อง ' + todayStr, ''].concat(roomLines()).join('\n'); }
   function buildText(){
     var L = [];
@@ -809,6 +915,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
       L.push('   📅 ' + short(c.cin) + ' - ' + short(c.cout));
       String(c.rooms || '').split('\n').filter(function(r){ return r.trim(); }).forEach(function(r){ L.push('   🏨 ' + r.trim()); });
       L.push('   🌙 ' + (c.nights || '-') + ' คืน');
+      if (num(c.price) !== null) L.push('   💰 ราคา ' + num(c.price).toLocaleString('en-US') + ' บาท');
       var pb = c.pay === 'paid' ? payBrief(c) : '';
       var payTxt = c.pay === 'paid' ? '🟢 ชำระแล้ว' + (pb ? ' (' + pb + ')' : '') : '🔴 ยังไม่ชำระ';
       L.push('   ' + payTxt + (c.src && c.src !== 'normal' ? '' : ' | ' + (c.bill ? '🧾 ออกบิล' : '🚫 ไม่ออกบิล')));
@@ -846,6 +953,7 @@ input[readonly],textarea[readonly]{background:var(--surface-2);cursor:default}
     outRooms.rows = r.split('\n').length + 1;
     updateTrSum();
     updateGuestList();
+    S.customers.forEach(updateWarn);
   }
   function commit(){ save(); updateOut(); }
 
