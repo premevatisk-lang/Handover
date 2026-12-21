@@ -172,6 +172,18 @@ details.tools summary::-webkit-details-marker{display:none}
 .cal-i[data-src="ascend"]{border-color:var(--bd-ascend)}
 .cal-i[data-src="thai"]{border-color:var(--bd-thai)}
 .cal-i .t{flex:1;min-width:0}
+.pms{display:grid;gap:10px;border-top:1px dashed var(--line);padding-top:10px}
+.pms-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pms-t{font-size:14px;color:var(--muted)}
+.pms-b[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:var(--ok-fg)}
+.log{display:grid;gap:6px}
+.logi{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--surface-2);font-size:14px}
+.prow>select{flex:0 0 auto;max-width:100%}
+.hist{display:grid;gap:8px}
+.hi{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:0 12px}
+.hi summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.hi pre{white-space:pre-wrap;word-break:break-word;font:14px var(--font-mono);background:var(--surface-2);padding:10px;border-radius:8px;margin:0 0 8px}
+.hi .btn{margin-bottom:10px}
 .lock{margin:0;color:var(--muted);font-size:13px}
 /* rooms */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
@@ -320,6 +332,11 @@ details.tools summary::-webkit-details-marker{display:none}
     <div class="sec-h"><h2 id="h-out">ข้อความสำหรับไลน์</h2><p class="hint">อัปเดตอัตโนมัติ แก้ในช่องนี้ได้ก่อนคัดลอก</p></div>
     <div class="chk" id="chk" role="status"></div>
     <textarea id="out" aria-labelledby="h-out" rows="12"></textarea>
+  </section>
+
+  <section aria-labelledby="h-hist">
+    <div class="sec-h"><h2 id="h-hist">ประวัติข้อความที่ส่ง</h2><p class="hint">เก็บอัตโนมัติทุกครั้งที่กดคัดลอก ใช้ย้อนดูแทนการไล่ไลน์</p></div>
+    <div class="hist" id="hist"></div>
   </section>
 </div>
 
@@ -503,13 +520,13 @@ details.tools summary::-webkit-details-marker{display:none}
   }
 
   /* ---------- state ---------- */
-  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, collapsed: false, rl: [], pays: [], price: '', priceAuto: false, name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
+  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, collapsed: false, log: [], roomNo: '', checked: 0, checkSig: '', recheck: false, rl: [], pays: [], price: '', priceAuto: false, name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
   function sampleState(){
     var c = Object.assign(blank(), parseBooking(SAMPLE), { done: true });
-    return { customers: [c], shift: '', by: '', bookings: [], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
+    return { customers: [c], shift: '', by: '', bookings: [], history: [], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
   }
   function freshState(){
-    return { customers: [blank()], shift: '', by: '', bookings: [], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
+    return { customers: [blank()], shift: '', by: '', bookings: [], history: [], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
   }
   function load(){
     try {
@@ -522,6 +539,7 @@ details.tools summary::-webkit-details-marker{display:none}
           if (!Array.isArray(s.extras)) s.extras = [];
           if (!Array.isArray(s.banks)) s.banks = [];
           if (!Array.isArray(s.bookings)) s.bookings = [];
+          if (!Array.isArray(s.history)) s.history = [];
           if (typeof s.shift !== 'string') s.shift = '';
           if (typeof s.by !== 'string') s.by = '';
           if (!s.v) {
@@ -548,6 +566,22 @@ details.tools summary::-webkit-details-marker{display:none}
 
   /* ---------- customers ---------- */
   var list = $('#custList');
+  var LOG_TYPES = ['ย้ายห้อง', 'ขยายคืน', 'ลดคืน', 'เลื่อนวัน', 'อื่นๆ'];
+  function fmtT(t){ return new Date(t).toLocaleString('th-TH-u-ca-gregory', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  function pmsNote(c){ return c.checked ? 'เมื่อ ' + fmtT(c.checked) : (c.recheck ? '⚠️ ข้อมูลเปลี่ยนหลังตรวจ — ตรวจซ้ำกับ PMS' : ''); }
+  function pmsHTML(c){
+    var id = c.id;
+    return '<div class="pms"><div class="pms-h"><button type="button" class="tog pms-b" id="k-' + id + '" data-pmschk="1" aria-pressed="' + (!!c.checked) + '">' + (c.checked ? '✅ ตรวจกับ PMS แล้ว' : '⬜ ตรวจกับ PMS') + '</button><span class="pms-t" id="kn-' + id + '">' + esc(pmsNote(c)) + '</span></div></div>';
+  }
+  function bookingOf(c){ return S.bookings.filter(function(b){ return b.cid === c.id; })[0]; }
+  function sigOf(c){ var b = bookingOf(c); return JSON.stringify([c.name, c.cin, c.cout, c.nights, c.rooms, c.price, c.pay, (c.pays || []).map(function(p){ return [p.m, p.bank, p.amt]; }), b ? b.roomNo : '', b && b.log ? b.log.length : 0]); }
+  function guardChecks(){ S.customers.forEach(function(c){ if (c.checked && c.checkSig !== sigOf(c)) { c.checked = 0; c.recheck = true; } }); }
+  function updatePms(c){
+    var b = document.getElementById('k-' + c.id), n = document.getElementById('kn-' + c.id);
+    if (!b) return;
+    b.setAttribute('aria-pressed', !!c.checked); b.textContent = c.checked ? '✅ ตรวจกับ PMS แล้ว' : '⬜ ตรวจกับ PMS';
+    n.textContent = pmsNote(c);
+  }
   function custHTML(c, i){
     var id = c.id, src = c.src || 'normal', isAsc = src === 'ascend', isAg = src === 'ascend' || src === 'thai';
     var locked = c.done && !c.manual, ro = locked ? ' readonly' : '';
@@ -556,6 +590,7 @@ details.tools summary::-webkit-details-marker{display:none}
       var cn = payNote(c), pb = payBrief(c), pr = num(c.price);
       var st = c.pay === 'paid' ? '🟢 ชำระแล้ว' + (pb ? ' · ' + pb : (pr !== null ? ' · ฿' + pr.toLocaleString('en-US') : '')) : '🔴 ยังไม่ชำระ' + (pr !== null ? ' · ฿' + pr.toLocaleString('en-US') : '');
       if (cn.cls === 'warn') st += ' ⚠️';
+      st += ' · ' + (c.checked ? '✅PMS' : c.recheck ? '⚠️ตรวจซ้ำ' : '⬜PMS');
       return '<article class="cust collapsed" data-id="' + id + '" data-src="' + src + '"><button type="button" class="csum" data-toggle="1" aria-expanded="false" aria-label="ขยายลูกค้า ' + (i + 1) + '">' +
         '<span class="cn">' + (i + 1) + '. ' + esc(label || '(ยังไม่มีชื่อ)') + '</span><span aria-hidden="true">▾</span>' +
         '<span class="cd">📅 ' + esc(short(c.cin) + ' - ' + short(c.cout)) + ' · ' + st + '</span></button></article>';
@@ -617,7 +652,7 @@ details.tools summary::-webkit-details-marker{display:none}
             '<div class="amt"><span>฿</span><input data-pa="' + k + '" inputmode="decimal" autocomplete="off" aria-label="จำนวนเงิน" placeholder="จำนวนเงิน" value="' + esc(r.amt) + '"></div>' +
             '<button type="button" class="x" data-pdel="' + k + '" aria-label="ลบรายการชำระ ' + (k + 1) + '">✕</button></div>';
         }).join('') + '<button type="button" class="link" data-padd="1">+ เพิ่มรายการชำระ</button></div>' : '') +
-        (function(){ var n = payNote(c); return '<p class="pw' + (n.cls ? ' ' + n.cls : '') + '" id="w-' + id + '" role="status">' + esc(n.text) + '</p>'; })();
+        (function(){ var n = payNote(c); return '<p class="pw' + (n.cls ? ' ' + n.cls : '') + '" id="w-' + id + '" role="status">' + esc(n.text) + '</p>'; })() + pmsHTML(c);
     }
     return '<article class="cust" data-id="' + id + '"' + (c.done ? ' data-src="' + src + '"' : '') + '>' + head + paste + body + '</article>';
   }
@@ -708,6 +743,10 @@ details.tools summary::-webkit-details-marker{display:none}
     if (!b) return;
     var c = findCust(b);
     if (!c) return;
+    if (b.dataset.pmschk) {
+      if (c.checked) c.checked = 0; else { c.checked = Date.now(); c.checkSig = sigOf(c); c.recheck = false; }
+      commit(); return;
+    }
     if (b.dataset.toggle) { c.collapsed = !c.collapsed; renderList(); commit(); return; }
     if (b.dataset.src) { c.src = b.dataset.src; renderList(); commit(); return; }
     if (b.dataset.manual) { if (c.src === 'auto') c.src = 'normal'; c.done = true; c.manual = true; c.rl = [{ t: '', x: false }]; renderList(); commit(); return; }
@@ -996,6 +1035,7 @@ details.tools summary::-webkit-details-marker{display:none}
       }
       var n = payNote(c);
       if (n.cls === 'warn') add(n.text.replace('⚠️ ', ''));
+      if (c.recheck && !c.checked) add('ข้อมูลเปลี่ยนหลังตรวจกับ PMS — ตรวจซ้ำ');
       var k = keyOf(c);
       if (k) { if (seen[k]) add('ซ้ำกับลูกค้า ' + seen[k]); else seen[k] = i + 1; }
     });
@@ -1012,7 +1052,7 @@ details.tools summary::-webkit-details-marker{display:none}
     $('#chk').innerHTML = iss.length ? iss.map(function(x){ return '<button type="button" class="chk-i" data-goto="' + x.cid + '"><b>⚠️ ' + esc(x.label) + '</b> — ' + esc(x.text) + '</button>'; }).join('') : '<p class="chk-ok">✅ ตรวจแล้ว ไม่พบจุดผิดปกติ</p>';
     var shown = S.customers.filter(function(c){ return c.done; }), paid = shown.filter(function(c){ return c.pay === 'paid'; }).length, recv = receivedTotal();
     $('#stats').innerHTML = '<span class="st">จอง ' + shown.length + '</span><span class="st">🟢 ' + paid + '</span><span class="st">🔴 ' + (shown.length - paid) + '</span>' +
-      '<span class="st">💵 รับแล้ว ' + recv.toLocaleString('en-US') + '</span>' +
+      '<span class="st' + (shown.length && shown.every(function(c){ return c.checked; }) ? ' ok' : '') + '">🔍 ตรวจ PMS ' + shown.filter(function(c){ return c.checked; }).length + '/' + shown.length + '</span><span class="st">💵 รับแล้ว ' + recv.toLocaleString('en-US') + '</span>' +
       (iss.length ? '<button type="button" class="st warn" data-chk="1">⚠️ ต้องตรวจ ' + iss.length + ' จุด</button>' : '<span class="st ok">✅ ไม่มีจุดต้องตรวจ</span>');
     S.customers.forEach(function(c){
       var el = list.querySelector('.cust[data-id="' + c.id + '"]');
@@ -1081,10 +1121,11 @@ details.tools summary::-webkit-details-marker{display:none}
     updateTrSum();
     updateGuestList();
     S.customers.forEach(updateWarn);
+    S.customers.forEach(updatePms);
     updateChecks();
     renderCal();
   }
-  function commit(){ syncBookings(); save(); updateOut(); }
+  function commit(){ guardChecks(); syncBookings(); save(); updateOut(); }
 
   /* ---------- booking calendar (kept across shifts, never copied to LINE) ---------- */
   function dk(str){ var q = dparts(str); return q ? q.y * 10000 + q.m * 100 + q.d : 0; }
@@ -1096,6 +1137,8 @@ details.tools summary::-webkit-details-marker{display:none}
       if (!ok) { if (at >= 0 && S.bookings[at].cid === c.id) S.bookings.splice(at, 1); return; }
       var rec = { cid: c.id, key: k, name: c.name.trim(), cin: c.cin, cout: c.cout, src: c.src || 'normal', code: c.code || '', price: c.price || '',
         rooms: String(c.rooms || '').split('\n').map(function(r){ return r.trim(); }).filter(Boolean) };
+      var old = at >= 0 ? S.bookings[at] : {};
+      rec.roomNo = old.roomNo || c.roomNo || ''; rec.log = (old.log || []).concat(c.log || []); c.roomNo = ''; c.log = [];
       if (at >= 0) S.bookings[at] = rec; else S.bookings.push(rec);
     });
   }
@@ -1103,13 +1146,17 @@ details.tools summary::-webkit-details-marker{display:none}
   var WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
   function roomsOf(b){ return Math.max(1, b.rooms.length); }
   function calItem(b){
-    return '<div class="cal-i" data-src="' + esc(b.src) + '"><div class="t"><b>' + esc(b.name) + '</b>' + (b.code ? ' · #' + esc(b.code) : '') +
+    var id = esc(b.cid);
+    return '<div class="cal-i" data-src="' + esc(b.src) + '"><div class="t"><b>' + esc(b.name) + '</b>' + (b.code ? ' · #' + esc(b.code) : '') + (b.roomNo ? ' · 🚪 ' + esc(b.roomNo) : '') +
       '<br>📅 ' + esc(short(b.cin) + ' - ' + short(b.cout)) + (num(b.price) !== null ? ' · ฿' + num(b.price).toLocaleString('en-US') : '') +
-      (b.rooms.length ? '<br>🏨 ' + b.rooms.map(esc).join('<br>🏨 ') : '') + '</div>' +
-      '<button type="button" class="x" data-cdel="' + esc(b.cid) + '" aria-label="ลบ ' + esc(b.name) + ' ออกจากปฏิทิน">✕</button></div>';
+      (b.rooms.length ? '<br>🏨 ' + b.rooms.map(esc).join('<br>🏨 ') : '') +
+      '<div class="pms"><div class="f"><label for="crn-' + id + '">เลขห้องจริงใน PMS (ไม่บังคับ)</label><input id="crn-' + id + '" data-crn="' + id + '" autocomplete="off" placeholder="เช่น A3 หรือ A3, B7" value="' + esc(b.roomNo) + '"></div>' +
+      '</div></div>' +
+      '<button type="button" class="x" data-cdel="' + id + '" aria-label="ลบ ' + esc(b.name) + ' ออกจากปฏิทิน">✕</button></div>';
   }
+  function calSigNow(){ return JSON.stringify([S.bookings, calY, calM, calSel]); }
   function renderCal(force){
-    var sig = JSON.stringify([S.bookings, calY, calM, calSel]);
+    var sig = calSigNow();
     if (!force && sig === calSig) return;
     calSig = sig;
     keepView(function(){
@@ -1128,9 +1175,10 @@ details.tools summary::-webkit-details-marker{display:none}
       var sk = dk(calSel), sp = dparts(calSel);
       var gin = S.bookings.filter(function(b){ return dk(b.cin) === sk; }), gout = S.bookings.filter(function(b){ return dk(b.cout) === sk; }),
           gstay = S.bookings.filter(function(b){ return dk(b.cin) < sk && sk < dk(b.cout); });
-      h += '<div class="cal-l"><h4>วันที่ ' + (sp ? sp.d + '/' + sp.m + '/' + sp.y : '') + '</h4>';
+      var sum = function(a){ return a.reduce(function(n, b){ return n + roomsOf(b); }, 0); };
+      h += '<div class="cal-l"><h4>วันที่ ' + (sp ? sp.d + '/' + sp.m + '/' + sp.y : '') + ' · เข้าพักคืนนี้ ' + sum(gin.concat(gstay)) + ' ห้อง</h4>';
       [['▲ เช็คอิน', gin], ['🔄 พักต่อ', gstay], ['▼ เช็คเอาท์', gout]].forEach(function(g){
-        if (g[1].length) h += '<h4>' + g[0] + ' (' + g[1].length + ')</h4>' + g[1].map(calItem).join('');
+        if (g[1].length) h += '<h4>' + g[0] + ' (' + sum(g[1]) + ' ห้อง)</h4>' + g[1].map(calItem).join('');
       });
       if (!gin.length && !gout.length && !gstay.length) h += '<p class="empty">ไม่มีการจองในวันนี้</p>';
       $('#cal').innerHTML = h + '</div>';
@@ -1154,13 +1202,39 @@ details.tools summary::-webkit-details-marker{display:none}
     }
   });
 
+  $('#cal').addEventListener('input', function(e){
+    var t = e.target, bk = t.dataset.crn !== undefined && S.bookings.filter(function(x){ return x.cid === t.dataset.crn; })[0];
+    if (!bk) return;
+    bk.roomNo = t.value; calSig = calSigNow(); commit();
+  });
+
   /* ---------- copy ---------- */
   var msgT;
   function flash(t){
     var m = $('#msg'); m.textContent = t;
     clearTimeout(msgT); msgT = setTimeout(function(){ m.textContent = ''; }, 3500);
   }
-  function copyFrom(ta, btn){
+  function recordHist(kind, text){
+    var last = S.history.filter(function(x){ return x.k === kind; }).pop();
+    if (last && last.text === text) last.t = Date.now(); else S.history.push({ id: uid(), t: Date.now(), k: kind, text: text });
+    if (S.history.length > 100) S.history.splice(0, S.history.length - 100);
+    save(); renderHist();
+  }
+  function renderHist(){
+    var h = S.history.slice().reverse();
+    $('#hist').innerHTML = h.length ? h.map(function(x){
+      return '<details class="hi"><summary>' + esc(fmtT(x.t)) + ' · ' + (x.k === 'rooms' ? 'สถานะห้อง (ยามกะดึก)' : 'Handover') + '</summary><pre>' + esc(x.text) + '</pre><button type="button" class="btn" data-hcopy="' + x.id + '">คัดลอกอีกครั้ง</button></details>';
+    }).join('') : '<p class="empty">ยังไม่มีประวัติ ข้อความจะถูกเก็บเมื่อกดคัดลอก</p>';
+  }
+  $('#hist').addEventListener('click', function(e){
+    var b = e.target.closest('[data-hcopy]');
+    if (!b) return;
+    var x = S.history.filter(function(h){ return h.id === b.dataset.hcopy; })[0];
+    if (x && navigator.clipboard) navigator.clipboard.writeText(x.text).then(function(){ flash('คัดลอกข้อความเก่าแล้ว'); }, function(){ flash('คัดลอกไม่ได้ เลือกข้อความเอง'); });
+    else flash('เบราว์เซอร์นี้คัดลอกอัตโนมัติไม่ได้ เลือกข้อความเอง');
+  });
+  function copyFrom(ta, btn, kind){
+    if (kind) recordHist(kind, ta.value);
     var label = btn.dataset.label || (btn.dataset.label = btn.textContent);
     function done(ok){
       flash(ok ? 'คัดลอกแล้ว วางในไลน์ได้เลย' : 'เลือกข้อความแล้ว กดคัดลอกเอง');
@@ -1187,7 +1261,7 @@ details.tools summary::-webkit-details-marker{display:none}
       return;
     }
     clearTimeout(copyT); delete copyBtn.dataset.armed; copyBtn.textContent = copyBtn.dataset.label;
-    copyFrom(out, copyBtn);
+    copyFrom(out, copyBtn, 'handover');
   });
   $('#chk').addEventListener('click', function(e){
     var b = e.target.closest('[data-goto]');
@@ -1219,7 +1293,7 @@ details.tools summary::-webkit-details-marker{display:none}
     localStorage.setItem(KEY, JSON.stringify(obj));
     S = load();
     S.customers.forEach(function(c){ learn(c.rooms); });
-    renderAll(); save();
+    renderAll(); renderHist(); save();
   }
   $('#undoReset').addEventListener('click', function(){
     var raw = null;
@@ -1252,7 +1326,7 @@ details.tools summary::-webkit-details-marker{display:none}
     };
     r.readAsText(f); e.target.value = '';
   });
-  $('#copyRooms').addEventListener('click', function(e){ copyFrom(outRooms, e.currentTarget); });
+  $('#copyRooms').addEventListener('click', function(e){ copyFrom(outRooms, e.currentTarget, 'rooms'); });
 
   /* ---------- reset ---------- */
   var resetBtn = $('#reset');
@@ -1264,7 +1338,7 @@ details.tools summary::-webkit-details-marker{display:none}
     }
     delete resetBtn.dataset.armed; resetBtn.textContent = 'เริ่มกะใหม่'; resetBtn.classList.remove('armed');
     snapPrev();
-    var rt = S.roomTypes, bk = S.banks, by = S.by, bkg = S.bookings; S = freshState(); S.roomTypes = rt; S.banks = bk; S.by = by; S.bookings = bkg;
+    var rt = S.roomTypes, bk = S.banks, by = S.by, bkg = S.bookings, hst = S.history; S = freshState(); S.roomTypes = rt; S.banks = bk; S.by = by; S.bookings = bkg; S.history = hst;
     renderAll(); save();
     flash('ล้างข้อมูลแล้ว');
   });
@@ -1279,7 +1353,7 @@ details.tools summary::-webkit-details-marker{display:none}
     $('#today').textContent = now.toLocaleDateString('th-TH-u-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   } catch (e) { $('#today').textContent = todayStr; }
   syncBookings(); save();
-  renderAll(); renderCal(true); refreshTools();
+  renderAll(); renderCal(true); renderHist(); refreshTools();
 })();
 </script>
 
