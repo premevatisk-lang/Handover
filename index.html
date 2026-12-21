@@ -531,7 +531,7 @@ input,textarea,select{border-radius:12px}
     }
     if (!n) n = diffNights(cin, cout);
     var bill = billOf(t);
-    return { name: name, cin: cin, cout: cout, nights: n, rooms: rooms.join('\n'), bill: bill };
+    return { name: name, phone: g(/(?:โทร|เบอร์โทรศัพท์)\s*[:：]\s*(.+)/), cin: cin, cout: cout, nights: n, rooms: rooms.join('\n'), bill: bill };
   }
 
   /* ---------- Ascend booking parser ---------- */
@@ -610,7 +610,7 @@ input,textarea,select{border-radius:12px}
     });
     var price = priceNum(g(/ยอดชำระรวม\s*[:：]\s*([\d,]+(?:\.\d+)?)/));
     if (!price) { var sum = 0, any = false, re = /=\s*([\d,]+(?:\.\d+)?)\s*บาท/g, m2; while ((m2 = re.exec(t)) !== null) { sum += parseFloat(m2[1].replace(/,/g, '')); any = true; } if (any) price = String(sum); }
-    return { name: name, cin: cin, cout: cout, nights: n, rooms: rooms.join('\n'), bill: billOf(t), price: price };
+    return { name: name, phone: g(/(?:โทร|เบอร์โทรศัพท์)\s*[:：]\s*(.+)/).replace('ไม่ระบุ', ''), cin: cin, cout: cout, nights: n, rooms: rooms.join('\n'), bill: billOf(t), price: price };
   }
   var PARSERS = { normal: function(t){ return parseSummary(t) || parseBooking(t); }, ascend: parseAscend, thai: parseThai };
   var TYPE_NAME = { normal: 'จองปกติ', ascend: 'Ascend', thai: 'ไทยทัวร์' };
@@ -631,7 +631,7 @@ input,textarea,select{border-radius:12px}
   }
 
   /* ---------- state ---------- */
-  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, collapsed: false, log: [], roomNo: '', checked: 0, checkSig: '', recheck: false, rl: [], pays: [], price: '', priceAuto: false, name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
+  function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, collapsed: false, log: [], roomNo: '', checked: 0, checkSig: '', recheck: false, rl: [], pays: [], price: '', priceAuto: false, phone: '', name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
   function sampleState(){
     var c = Object.assign(blank(), parseBooking(SAMPLE), { done: true });
     return { customers: [c], shift: '', by: '', bookings: [], history: [], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
@@ -704,7 +704,7 @@ input,textarea,select{border-radius:12px}
       st += ' · ' + (c.checked ? '✅PMS' : c.recheck ? '⚠️ตรวจซ้ำ' : '⬜PMS');
       return '<article class="cust collapsed" data-id="' + id + '" data-src="' + src + '"><button type="button" class="csum" data-toggle="1" aria-expanded="false" aria-label="ขยายลูกค้า ' + (i + 1) + '">' +
         '<span class="cn">' + (i + 1) + '. ' + esc(label || '(ยังไม่มีชื่อ)') + '</span><span aria-hidden="true">▾</span>' +
-        '<span class="cd">📅 ' + esc(short(c.cin) + ' - ' + short(c.cout)) + ' · ' + st + '</span></button></article>';
+        '<span class="cd">' + (c.phone ? '📞 ' + esc(c.phone) + ' · ' : '') + '📅 ' + esc(short(c.cin) + ' - ' + short(c.cout)) + ' · ' + st + '</span></button></article>';
     }
     var head = '<div class="cust-head"><h3>ลูกค้า ' + (i + 1) + (label ? ' · <span class="nm">' + esc(label) + '</span>' : '') + '</h3>' +
       (c.done ? '<span class="pill">' + (c.manual ? 'กรอกเอง' : 'ตรวจพบ: ' + (TYPE_NAME[src] || src)) + '</span>' : '') +
@@ -742,6 +742,7 @@ input,textarea,select{border-radius:12px}
         (isAg ? '<div class="f code-f"><label for="c-' + id + '">' + (isAsc ? 'รหัสการจอง Ascend' : 'Booking ID ไทยทัวร์') + '</label><input id="c-' + id + '" data-f="code" autocomplete="off"' + ro + ' value="' + esc(c.code) + '"></div>' : '') +
         '<div class="grid' + (c.manual ? ' man' : '') + '">' +
           '<div class="f"><label for="n-' + id + '">ชื่อ</label><input id="n-' + id + '" data-f="name" autocomplete="off"' + ro + ' value="' + esc(c.name) + '"></div>' +
+           '<div class="f"><label for="ph-' + id + '">เบอร์โทรลูกค้า</label><input id="ph-' + id + '" data-f="phone" type="tel" autocomplete="off" placeholder="ยังไม่มีเบอร์" value="' + esc(c.phone) + '"></div>' +
           '<div class="f"><span class="lb">เช็คอิน – เช็คเอาท์</span><div class="pair">' + dIn('cin', c.cin, 'เช็คอิน') + '<span aria-hidden="true">–</span>' + dIn('cout', c.cout, 'เช็คเอาท์', c.cin) + '</div></div>' +
           (c.manual ? '' : rooms) +
           '<div class="f"><label for="k-' + id + '">จำนวนคืน</label><input id="k-' + id + '" data-f="nights" type="number" min="0" inputmode="numeric"' + ro + ' value="' + esc(c.nights) + '"></div>' +
@@ -815,7 +816,7 @@ input,textarea,select{border-radius:12px}
       var d = detect(t.value);
       var dup = d.p ? findDup(d.p, c) : 0;
       if (dup) { var sd = document.getElementById('s-' + c.id); if (sd) sd.textContent = '⚠️ ข้อมูลนี้มีอยู่แล้วที่ลูกค้า ' + dup + ' ไม่ได้เพิ่มซ้ำ'; return; }
-      if (d.p) { Object.assign(c, d.p, { done: true, manual: false, collapsed: false, rl: [], price: d.p.price || '', priceAuto: !!d.p.price }); learn(c.rooms); renderList(); commit(); return; }
+      if (d.p) { Object.assign(c, { phone: '' }, d.p, { done: true, manual: false, collapsed: false, rl: [], price: d.p.price || '', priceAuto: !!d.p.price }); learn(c.rooms); renderList(); commit(); return; }
       var st = document.getElementById('s-' + c.id);
       if (st) st.textContent = t.value.trim().length < 20 ? '' : d.err === 'amb' ? '⚠️ ตรวจประเภทไม่ชัดเจน กรุณากด "กรอกเอง"' : '❓ ไม่รู้จักรูปแบบข้อความนี้ ตรวจว่าก๊อปมาครบ หรือกด "กรอกเอง"';
       return;
@@ -824,6 +825,7 @@ input,textarea,select{border-radius:12px}
     if (t.dataset.pa !== undefined) { c.pays[+t.dataset.pa].amt = t.value; commit(); return; }
     if (t.dataset.rtxt !== undefined) { c.rl[+t.dataset.rtxt].t = t.value; syncRooms(c); commit(); return; }
     var f = t.dataset.f;
+    if (f === 'phone') { c.phone = t.value; commit(); return; }
     if (f === 'price' && !c.priceAuto && !c.manual) { c.price = t.value; commit(); return; }
     if (!f || !c.manual) return;
     var art = t.closest('.cust');
@@ -1247,7 +1249,7 @@ input,textarea,select{border-radius:12px}
       S.bookings.forEach(function(b, i){ if (at < 0 && b.cid === c.id) at = i; });
       if (at < 0 && ok && k) S.bookings.forEach(function(b, i){ if (at < 0 && b.key === k) at = i; });
       if (!ok) { if (at >= 0 && S.bookings[at].cid === c.id) S.bookings.splice(at, 1); return; }
-      var rec = { cid: c.id, key: k, name: c.name.trim(), cin: c.cin, cout: c.cout, src: c.src || 'normal', code: c.code || '', price: c.price || '',
+      var rec = { cid: c.id, key: k, phone: c.phone || '', name: c.name.trim(), cin: c.cin, cout: c.cout, src: c.src || 'normal', code: c.code || '', price: c.price || '',
         rooms: String(c.rooms || '').split('\n').map(function(r){ return r.trim(); }).filter(Boolean) };
       var old = at >= 0 ? S.bookings[at] : {};
       rec.roomNo = old.roomNo || c.roomNo || ''; rec.log = (old.log || []).concat(c.log || []); c.roomNo = ''; c.log = [];
@@ -1259,7 +1261,7 @@ input,textarea,select{border-radius:12px}
   function roomsOf(b){ return Math.max(1, b.rooms.length); }
   function calItem(b){
     var id = esc(b.cid);
-    return '<div class="cal-i" data-src="' + esc(b.src) + '"><div class="t"><b>' + esc(b.name) + '</b>' + (b.code ? ' · #' + esc(b.code) : '') + (b.roomNo ? ' · 🚪 ' + esc(b.roomNo) : '') +
+    return '<div class="cal-i" data-src="' + esc(b.src) + '"><div class="t"><b>' + esc(b.name) + '</b>' + (b.code ? ' · #' + esc(b.code) : '') + (b.roomNo ? ' · 🚪 ' + esc(b.roomNo) : '') + (b.phone ? '<br>📞 ' + esc(b.phone) : '') +
       '<br>📅 ' + esc(short(b.cin) + ' - ' + short(b.cout)) + (num(b.price) !== null ? ' · ฿' + num(b.price).toLocaleString('en-US') : '') +
       (b.rooms.length ? '<br>🏨 ' + b.rooms.map(esc).join('<br>🏨 ') : '') +
       '<div class="pms"><div class="f"><label for="crn-' + id + '">เลขห้องจริงใน PMS (ไม่บังคับ)</label><input id="crn-' + id + '" data-crn="' + id + '" autocomplete="off" placeholder="เช่น A3 หรือ A3, B7" value="' + esc(b.roomNo) + '"></div>' +
@@ -1652,7 +1654,7 @@ input,textarea,select{border-radius:12px}
     renderQuote();
     if (!qRes.text) return;
     if (!qRes.name) { $('#q-err').textContent = 'ใส่ชื่อผู้เข้าพักก่อนบันทึก'; $('#q-name').focus(); return; }
-    var data = { name: qRes.name, cin: qRes.cin, cout: qRes.cout, nights: qRes.nights, price: String(qRes.total), priceAuto: true, bill: Q.bill,
+    var data = { phone: $('#q-phone').value.trim(), name: qRes.name, cin: qRes.cin, cout: qRes.cout, nights: qRes.nights, price: String(qRes.total), priceAuto: true, bill: Q.bill,
       rooms: Q.rooms.map(function(r){ return '(' + TYPES[r.t][0] + ') (' + TYPES[r.t][1] + ')' + (r.x ? ' ' + EXB : ''); }).join('\n') };
     var at = findDup(data, null), c;
     if (at) c = S.customers[at - 1];
