@@ -283,14 +283,21 @@ h1,h2,h3,.tabs button,.total b{font-family:var(--font-head);font-weight:500}
 .menu{color:var(--fg)}
 .house{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin-top:16px}
 .block{background:var(--wall);border-top:8px solid var(--roof);border-radius:10px 10px 0 0;padding:8px 8px 6px;display:grid;gap:5px;min-width:0}
-.block.main{flex:0 1 460px}
-.floor{display:flex;justify-content:center;gap:3px}
-.win{flex:1 1 0;min-width:0;max-width:36px;height:26px;border-radius:8px 8px 3px 3px;background:var(--dark-win);color:#FFFFFF;font:600 9px/26px var(--font-mono);text-align:center}
-.block.annex{flex:none}.annex .win{width:26px;flex:none}
+.block.main{flex:0 1 auto}
+.floor{display:flex;justify-content:center;gap:4px}
+.house{--w:clamp(36px,11vw,64px)}
+.fl-label{display:block;font:600 12px var(--font-body);color:var(--lamp-ink);padding-left:2px}
+.slab{display:block;height:6px;margin:3px -8px 1px;background:var(--roof)}
+.win{flex:none;width:var(--w);height:calc(var(--w)*.85);border-radius:10px 10px 4px 4px;background:var(--dark-win);color:#FFFFFF;font:600 clamp(11px,3.3vw,15px)/calc(var(--w)*.85) var(--font-mono);text-align:center}
+.block.annex{flex:none}.annex .floor{flex-direction:column}
 .win.in,.win.stay{background:var(--lamp);color:var(--lamp-ink);box-shadow:0 0 10px var(--lamp)}
 .win.pending{background:var(--dark-win);box-shadow:inset 0 0 0 2px var(--lamp);color:var(--lamp)}
 .house-btn{display:block;width:100%;border:0;background:none;padding:0;color:inherit;font-size:13px}
-.house-btn span.cap{display:block;padding:8px 0 10px}
+.house-btn span.cap{display:block;padding:10px 0 4px;font-size:16px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;padding:0 0 14px;font-size:13px;opacity:.92}
+.legend i{display:inline-block;width:14px;height:12px;border-radius:4px 4px 2px 2px;vertical-align:-1px;margin-right:5px;background:var(--dark-win)}
+.legend i.on{background:var(--lamp)}
+.legend i.wait{box-shadow:inset 0 0 0 2px var(--lamp)}
 .tabs{gap:2px;padding:6px;background:var(--surface);border-radius:18px;box-shadow:var(--shade)}
 .tabs button{border:0;background:transparent;border-radius:13px;min-height:56px;font-size:13px;display:grid;justify-items:center;align-content:center;gap:2px;color:var(--muted)}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -311,7 +318,7 @@ input,textarea,select{border-radius:12px}
 .total b{font-size:36px}
 .meta{max-width:none}
 .meta .f{max-width:360px}
-@media (max-width:380px){.win{font-size:0}.tabs button{font-size:12px}}
+@media (max-width:380px){.tabs button{font-size:12px}}
 @media (prefers-reduced-motion:no-preference){.pane:not([hidden]){animation:in .25s ease-out}.win{transition:background-color .4s,box-shadow .4s}@keyframes in{from{transform:translateY(6px)}to{transform:none}}}
 </style>
 
@@ -337,7 +344,7 @@ input,textarea,select{border-radius:12px}
       </details>
       <button type="button" class="btn ghost" id="reset">เริ่มกะใหม่</button>
     </div>
-  </header><button type="button" class="house-btn" id="house"><span class="house" id="house-art" aria-hidden="true"></span><span class="cap" id="house-cap"></span></button></div>
+  </header><button type="button" class="house-btn" id="house"><span class="house" id="house-art" aria-hidden="true"></span><span class="cap" id="house-cap"></span><span class="legend" aria-hidden="true"><span><i class="on"></i>มีผู้เข้าพัก</span><span><i class="wait"></i>รอเข้าพัก</span><span><i></i>ว่าง</span></span></button></div>
 
   <div class="stats" id="stats" aria-label="สรุปด่วน"></div>
 
@@ -510,6 +517,7 @@ input,textarea,select{border-radius:12px}
   function fromISO(v){ var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
   function addDay(s, n){ var p = dparts(s); if (!p) return ''; var d = new Date(Date.UTC(p.y, p.m-1, p.d+n)); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth()+1) + '/' + d.getUTCFullYear(); }
 
+  function billTxtOf(t){ var m = String(t || '').match(/บิล\s*[:：]\s*(.+)/); return m ? m[1].trim() : ''; }
   function billOf(t){ var m = t.match(/บิล\s*[:：]\s*(.+)/); var s = m ? m[1] : ''; return /ต้องการ|บริษัท|ใบกำกับ|ออก|มี/.test(s) && !/ไม่\s*(ต้อง|มี|ออก|รับ|เอา)/.test(s); }
   /* ---------- booking parser ---------- */
   function parseBooking(t){
@@ -816,7 +824,7 @@ input,textarea,select{border-radius:12px}
       var d = detect(t.value);
       var dup = d.p ? findDup(d.p, c) : 0;
       if (dup) { var sd = document.getElementById('s-' + c.id); if (sd) sd.textContent = '⚠️ ข้อมูลนี้มีอยู่แล้วที่ลูกค้า ' + dup + ' ไม่ได้เพิ่มซ้ำ'; return; }
-      if (d.p) { Object.assign(c, { phone: '' }, d.p, { done: true, manual: false, collapsed: false, rl: [], price: d.p.price || '', priceAuto: !!d.p.price }); learn(c.rooms); renderList(); commit(); return; }
+      if (d.p) { Object.assign(c, { phone: '' }, d.p, { done: true, manual: false, collapsed: false, rl: [], price: d.p.price || '', priceAuto: !!d.p.price, billTxt: billTxtOf(t.value) }); learn(c.rooms); renderList(); commit(); return; }
       var st = document.getElementById('s-' + c.id);
       if (st) st.textContent = t.value.trim().length < 20 ? '' : d.err === 'amb' ? '⚠️ ตรวจประเภทไม่ชัดเจน กรุณากด "กรอกเอง"' : '❓ ไม่รู้จักรูปแบบข้อความนี้ ตรวจว่าก๊อปมาครบ หรือกด "กรอกเอง"';
       return;
@@ -1196,7 +1204,7 @@ input,textarea,select{border-radius:12px}
       if (num(c.price) !== null) L.push('   💰 ราคา ' + num(c.price).toLocaleString('en-US') + ' บาท');
       var pb = c.pay === 'paid' ? payBrief(c) : '';
       var payTxt = c.pay === 'paid' ? '🟢 ชำระแล้ว' + (pb ? ' (' + pb + ')' : '') : '🔴 ยังไม่ชำระ';
-      L.push('   ' + payTxt + (c.src && c.src !== 'normal' ? '' : ' | ' + (c.bill ? '🧾 ออกบิล' : '🚫 ไม่ออกบิล')));
+      L.push('   ' + payTxt + (c.src && c.src !== 'normal' ? '' : ' | ' + (c.bill ? '🧾 ออกบิล' + (c.billTxt ? ' (' + c.billTxt + ')' : '') : '🚫 ไม่ออกบิล')));
     });
     var ex = S.extras.filter(hasEx);
     if (ex.length) {
@@ -1558,7 +1566,7 @@ input,textarea,select{border-radius:12px}
   });
 
   /* ---------- quote ---------- */
-  var Q = { rooms: [], bill: false }, qRes = null;
+  var Q = { rooms: [], bill: false, billTxt: '' }, qRes = null;
   function typeOf(s){
     var l = String(s).toLowerCase();
     if (l.indexOf('deluxe queen') >= 0 || l.indexOf('ดีลักซ์ เตียงใหญ่') >= 0) return 'dq';
@@ -1602,7 +1610,7 @@ input,textarea,select{border-radius:12px}
     });
     var name = $('#q-name').value.trim(), phone = $('#q-phone').value.trim(), line = '----------------------------------------\n';
     var text = '✅ รายละเอียดการจองและสรุปยอดเงิน\nชื่อผู้เข้าพัก: ' + (name || 'ไม่ระบุ') + '\nเบอร์โทรศัพท์: ' + (phone || 'ไม่ระบุ') + '\nวันเช็คอิน: ' + cin + '\nวันเช็คเอาท์: ' + cout +
-      '\nจำนวน: ' + nights + ' คืน | ทั้งหมด: ' + Q.rooms.length + ' ห้อง\nบิล: ' + (Q.bill ? 'ต้องการบิล' : 'ไม่ต้องการ') + '\n' + line + detail + line +
+      '\nจำนวน: ' + nights + ' คืน | ทั้งหมด: ' + Q.rooms.length + ' ห้อง\nบิล: ' + (Q.bill ? (Q.billTxt && !/^ไม่/.test(Q.billTxt) ? Q.billTxt : 'ต้องการบิล') : 'ไม่ต้องการ') + '\n' + line + detail + line +
       '💰 ยอดชำระรวม: ' + f(total) + ' บาท\n\n🙏 กรุณาตรวจสอบรายละเอียดให้ถูกต้องก่อนชำระเงินครับ หากพบข้อผิดพลาดกรุณาแจ้งเจ้าหน้าที่ครับ';
     return { name: name, cin: cin, cout: cout, nights: String(nights), total: total, text: text };
   }
@@ -1628,7 +1636,7 @@ input,textarea,select{border-radius:12px}
     var r = readQuote(v);
     /* every paste replaces the whole draft, so nothing from the previous guest is left over */
     $('#q-name').value = r.name; $('#q-phone').value = r.phone; $('#q-cin').value = isoOf(r.cin); $('#q-cout').value = isoOf(r.cout);
-    setBill(r.bill); Q.rooms = r.rooms; renderQuoteRooms(); renderQuote();
+    setBill(r.bill); Q.billTxt = billTxtOf(v); Q.rooms = r.rooms; renderQuoteRooms(); renderQuote();
     if (v.trim().length < 20) return;
     if (!r.rooms.length) { m.className = 'pw warn'; m.textContent = '⚠️ ไม่พบรายการห้อง กด "เพิ่มห้องพัก" เพื่อเลือกเอง'; }
     else if (r.unknown) { m.className = 'pw warn'; m.textContent = '⚠️ มี ' + r.unknown + ' บรรทัดที่อ่านประเภทห้องไม่ได้ ตรวจจำนวนห้องอีกครั้ง'; }
@@ -1648,13 +1656,13 @@ input,textarea,select{border-radius:12px}
   $('#q-copy').addEventListener('click', function(e){ copyFrom($('#q-out'), e.currentTarget); });
   $('#q-clear').addEventListener('click', function(){
     ['#q-text','#q-name','#q-phone','#q-cin','#q-cout'].forEach(function(s){ $(s).value = ''; });
-    $('#q-msg').textContent = ''; $('#q-msg').className = 'pw'; setBill(false); Q.rooms = []; renderQuoteRooms(); renderQuote();
+    $('#q-msg').textContent = ''; $('#q-msg').className = 'pw'; setBill(false); Q.billTxt = ''; Q.rooms = []; renderQuoteRooms(); renderQuote();
   });
   $('#q-save').addEventListener('click', function(){
     renderQuote();
     if (!qRes.text) return;
     if (!qRes.name) { $('#q-err').textContent = 'ใส่ชื่อผู้เข้าพักก่อนบันทึก'; $('#q-name').focus(); return; }
-    var data = { phone: $('#q-phone').value.trim(), name: qRes.name, cin: qRes.cin, cout: qRes.cout, nights: qRes.nights, price: String(qRes.total), priceAuto: true, bill: Q.bill,
+    var data = { phone: $('#q-phone').value.trim(), name: qRes.name, cin: qRes.cin, cout: qRes.cout, nights: qRes.nights, price: String(qRes.total), priceAuto: true, bill: Q.bill, billTxt: Q.bill ? Q.billTxt : '',
       rooms: Q.rooms.map(function(r){ return '(' + TYPES[r.t][0] + ') (' + TYPES[r.t][1] + ')' + (r.x ? ' ' + EXB : ''); }).join('\n') };
     var at = findDup(data, null), c;
     if (at) c = S.customers[at - 1];
@@ -1674,7 +1682,7 @@ input,textarea,select{border-radius:12px}
   function renderHouse(){
     var win = function(c){ return '<span class="win ' + (S.rooms[c] || '') + '">' + c + '</span>'; };
     var floor = function(a){ return '<span class="floor">' + a.map(win).join('') + '</span>'; };
-    $('#house-art').innerHTML = '<span class="block main">' + floor(GROUPS.B) + floor(GROUPS.A) + '</span><span class="block annex">' + floor(GROUPS.C) + '</span>';
+    $('#house-art').innerHTML = '<span class="block main">' + '<span class="fl-label">ชั้น 2 · B</span>' + floor(GROUPS.B) + '<span class="slab"></span><span class="fl-label">ชั้น 1 · A</span>' + floor(GROUPS.A.slice(0, 5)) + floor(GROUPS.A.slice(5)) + '</span><span class="block annex">' + floor(GROUPS.C) + '</span>';
     var busy = countState('in') + countState('stay'), cap = 'มีผู้เข้าพัก ' + busy + ' ห้อง · รอเข้า ' + countState('pending') + ' · ว่าง ' + countState(null);
     $('#house-cap').textContent = cap;
     $('#house').setAttribute('aria-label', cap + ' แตะเพื่อดูสถานะห้อง');
