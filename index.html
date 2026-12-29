@@ -320,6 +320,16 @@ input,textarea,select{border-radius:12px}
 .meta .f{max-width:360px}
 @media (max-width:380px){.tabs button{font-size:12px}}
 @media (prefers-reduced-motion:no-preference){.pane:not([hidden]){animation:in .25s ease-out}.win{transition:background-color .4s,box-shadow .4s}@keyframes in{from{transform:translateY(6px)}to{transform:none}}}
+.pend{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.pend .nrow{align-items:end}
+.pf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.pend .tog{width:100%}
+.pend .hint{margin:0}
+.plates{display:grid;gap:8px;margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
+.prow2{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center}
+.pcode{min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;font:600 14px var(--font-mono);background:var(--sky);color:var(--sky-fg)}
+.pcode.k-in{background:var(--ok);color:var(--ok-fg)}
+input:disabled{opacity:.5;cursor:not-allowed}
 </style>
 
 
@@ -407,7 +417,7 @@ input,textarea,select{border-radius:12px}
     </div>
     <div class="panel">
       <div class="panel-h"><h3>ส่งให้ยามกะดึก</h3></div>
-      <p class="hint">ไม่มีชื่อลูกค้าที่จองห้อง มีเฉพาะชื่อที่ใส่ไว้ในช่องยังไม่ได้เข้าพัก</p>
+      <p class="hint">มีเฉพาะชื่อ เบอร์ และทะเบียนที่ใส่ไว้ในห้องที่ยังไม่ได้เข้าพัก กับทะเบียนของห้องที่พักอยู่ ไม่มีชื่อลูกค้าที่จองห้อง</p>
       <textarea id="outRooms" aria-label="ข้อความสถานะห้อง" rows="8"></textarea>
       <button type="button" class="btn primary" id="copyRooms">คัดลอกสถานะห้อง</button>
     </div>
@@ -642,10 +652,10 @@ input,textarea,select{border-radius:12px}
   function blank(src){ return { id: uid(), src: src || 'normal', code: '', done: false, manual: false, collapsed: false, log: [], roomNo: '', checked: 0, checkSig: '', recheck: false, rl: [], pays: [], price: '', priceAuto: false, phone: '', name: '', cin: '', cout: '', nights: '', rooms: '', pay: 'unpaid', bill: false }; }
   function sampleState(){
     var c = Object.assign(blank(), parseBooking(SAMPLE), { done: true });
-    return { customers: [c], shift: '', by: '', bookings: [], history: [], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
+    return { customers: [c], shift: '', by: '', bookings: [], history: [], rooms: {}, names: {}, phones: {}, plates: {}, cards: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
   }
   function freshState(){
-    return { customers: [blank()], shift: '', by: '', bookings: [], history: [], rooms: {}, names: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
+    return { customers: [blank()], shift: '', by: '', bookings: [], history: [], rooms: {}, names: {}, phones: {}, plates: {}, cards: {}, v: 2, roomTypes: [], float: '', cash: '', transfers: [{ id: uid(), bank: '', amt: '' }], extras: [], banks: [], note: '' };
   }
   function load(){
     try {
@@ -654,6 +664,7 @@ input,textarea,select{border-radius:12px}
         var s = JSON.parse(raw);
         if (s && Array.isArray(s.customers) && s.rooms && typeof s.rooms === 'object' && Array.isArray(s.transfers)) {
           if (!s.names || typeof s.names !== 'object') s.names = {};
+          ['phones', 'plates', 'cards'].forEach(function(k){ if (!s[k] || typeof s[k] !== 'object') s[k] = {}; });
           if (!Array.isArray(s.roomTypes)) s.roomTypes = [];
           if (!Array.isArray(s.extras)) s.extras = [];
           if (!Array.isArray(s.banks)) s.banks = [];
@@ -925,22 +936,59 @@ input,textarea,select{border-radius:12px}
     fillRooms($('#r-pend'), function(c){ return S.rooms[c] !== 'in'; }, 'pending');
     fillRooms($('#r-stay'), function(c){ return S.rooms[c] !== 'in'; }, 'stay');
     var pendCodes = ALL.filter(function(c){ return S.rooms[c] === 'pending'; });
-    if (pendCodes.length) {
-      $('#r-pend').insertAdjacentHTML('beforeend', '<div class="names">' + pendCodes.map(function(code){
-        return '<div class="nrow"><span class="ncode">' + code + '</span><input data-name="' + code + '" list="guestNames" autocomplete="off" aria-label="ชื่อลูกค้าห้อง ' + code + '" placeholder="ชื่อลูกค้า" value="' + esc(S.names[code] || '') + '"></div>';
-      }).join('') + '</div>');
-    }
+    if (pendCodes.length) $('#r-pend').insertAdjacentHTML('beforeend', '<div class="names">' + pendCodes.map(pendHTML).join('') + '</div>');
+    $('#r-in').insertAdjacentHTML('beforeend', plateHTML('in'));
+    $('#r-stay').insertAdjacentHTML('beforeend', plateHTML('stay'));
+    updatePlateHints();
     fillRooms($('#r-vac'), function(c){ return !S.rooms[c]; }, null);
     $('#c-in').textContent = countState('in');
     $('#c-pend').textContent = countState('pending');
     $('#c-stay').textContent = countState('stay');
     $('#c-vac').textContent = countState(null);
   }
+  function pendHTML(code){
+    var card = !!S.cards[code], dis = card ? ' disabled' : '';
+    return '<div class="pend"><div class="nrow"><span class="ncode">' + code + '</span><div class="f"><label for="pn-' + code + '">ชื่อ</label><input id="pn-' + code + '" data-name="' + code + '" list="guestNames" autocomplete="off" placeholder="ชื่อลูกค้า" value="' + esc(S.names[code] || '') + '"></div></div>' +
+      '<div class="pf"><div class="f"><label for="pp-' + code + '">เบอร์โทร (เว้นว่างได้)</label><input id="pp-' + code + '" data-phone="' + code + '" type="tel" inputmode="tel" autocomplete="off" placeholder="เบอร์โทร"' + dis + ' value="' + esc(S.phones[code] || '') + '"></div>' +
+      '<div class="f"><label for="pt-' + code + '">ทะเบียนรถ</label><input id="pt-' + code + '" data-plate="' + code + '" autocomplete="off" placeholder="ทะเบียนรถ"' + dis + ' value="' + esc(S.plates[code] || '') + '"></div></div>' +
+      '<button type="button" class="tog" data-card="' + code + '" aria-pressed="' + card + '">ให้บัตรได้เลย</button>' +
+      (card ? '<p class="hint">ส่งให้ยามเฉพาะชื่อ ไม่ต้องตรวจเบอร์และทะเบียน</p>' : '') + '</div>';
+  }
+  function plateHTML(kind){
+    var codes = ALL.filter(function(c){ return S.rooms[c] === kind; });
+    if (!codes.length) return '';
+    return '<div class="plates">' + codes.map(function(code){
+      return '<div class="prow2"><span class="pcode k-' + kind + '">' + code + '</span><input id="pl-' + code + '" data-plate="' + code + '" autocomplete="off" aria-label="ทะเบียนรถห้อง ' + code + '" placeholder="ทะเบียนรถ" value="' + esc(S.plates[code] || '') + '"></div>';
+    }).join('') + '<p class="hint" id="pm-' + kind + '" hidden></p></div>';
+  }
+  function updatePlateHints(){
+    ['in', 'stay'].forEach(function(k){
+      var el = document.getElementById('pm-' + k);
+      if (!el) return;
+      var n = ALL.filter(function(c){ return S.rooms[c] === k && !String(S.plates[c] || '').trim(); }).length;
+      el.hidden = !n; el.textContent = 'ยังไม่ใส่ทะเบียน ' + n + ' ห้อง (เว้นว่างได้ถ้าไม่มีรถ)';
+    });
+  }
+  function onRoomField(e){
+    var t = e.target, d = t.dataset || {};
+    if (d.phone !== undefined) S.phones[d.phone] = t.value;
+    else if (d.plate !== undefined) S.plates[d.plate] = t.value;
+    else return;
+    commit(); updatePlateHints();
+  }
+  ['#r-pend', '#r-in', '#r-stay'].forEach(function(s){ $(s).addEventListener('input', onRoomField); });
+  $('#r-pend').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-card]');
+    if (!b) return;
+    S.cards[b.dataset.card] = !S.cards[b.dataset.card];
+    renderRooms(); commit();
+  });
   function onRoomClick(e){
     var b = e.target.closest('button[data-room]');
     if (!b) return;
     var code = b.dataset.room, k = b.dataset.k;
     S.rooms[code] = S.rooms[code] === k ? null : k;
+    if (!S.rooms[code]) { delete S.names[code]; delete S.phones[code]; delete S.plates[code]; delete S.cards[code]; }
     renderRooms(); commit();
   }
   $('#r-in').addEventListener('click', onRoomClick);
@@ -1080,6 +1128,7 @@ input,textarea,select{border-radius:12px}
     guestKey = key;
     $('#guestNames').innerHTML = names.map(function(n){ return '<option value="' + esc(n) + '"></option>'; }).join('');
   }
+  function plateTag(code){ var p = String(S.plates[code] || '').trim(); return code + (p ? ' (ทะเบียน ' + p + ')' : ''); }
   /* room status lines: names only for rooms not yet checked in */
   function roomLines(){
     var L = [];
@@ -1087,14 +1136,20 @@ input,textarea,select{border-radius:12px}
     var pendR = ALL.filter(function(c){ return S.rooms[c] === 'pending'; });
     var stayR = ALL.filter(function(c){ return S.rooms[c] === 'stay'; });
     var vacR = ALL.filter(function(c){ return !S.rooms[c]; });
-    L.push('🔄 พักต่อ (' + stayR.length + '): ' + (stayR.join(', ') || '-'));
-    L.push('🔑 เช็คอิน (' + inR.length + '): ' + (inR.join(', ') || '-'));
+    L.push('🔄 พักต่อ (' + stayR.length + '): ' + (stayR.map(plateTag).join(', ') || '-'));
+    L.push('🔑 เช็คอิน (' + inR.length + '): ' + (inR.map(plateTag).join(', ') || '-'));
     if (!pendR.length) L.push('⏳ ยังไม่ได้เข้าพัก (0): -');
     else {
       L.push('⏳ ยังไม่ได้เข้าพัก (' + pendR.length + '):');
       pendR.forEach(function(code){
         var n = String(S.names[code] || '').trim();
-        L.push('   • ' + code + (n ? ' – ' + n : ''));
+        var line = '   • ' + code + (n ? ' – ' + n : '');
+        if (!S.cards[code]) {
+          var ph = String(S.phones[code] || '').trim(), pl = String(S.plates[code] || '').trim();
+          if (ph) line += ' · โทร ' + ph;
+          if (pl) line += ' · ทะเบียน ' + pl;
+        }
+        L.push(line);
       });
     }
     L.push('🟢 ว่าง (' + vacR.length + '): ' + (vacR.join(', ') || '-'));
@@ -1165,6 +1220,11 @@ input,textarea,select{border-radius:12px}
       if (!e.m) add('ยังไม่เลือกเงินสด/โอน');
       else if (e.m === 'transfer' && !String(e.bank || '').trim()) add('ยังไม่ระบุธนาคาร');
       if (!(num(e.amt) > 0)) add('ยังไม่ใส่จำนวนเงิน');
+    });
+    ALL.filter(function(c){ return S.rooms[c] === 'pending'; }).forEach(function(code){
+      var add = function(t){ arr.push({ cid: 'rooms', label: 'ห้อง ' + code + ' (ยังไม่ได้เข้าพัก)', text: t }); };
+      if (!String(S.names[code] || '').trim()) add('ยังไม่ใส่ชื่อ');
+      if (!S.cards[code] && !String(S.plates[code] || '').trim()) add('ยังไม่ใส่ทะเบียน (หรือเลือกให้บัตรได้เลย)');
     });
     return arr;
   }
@@ -1388,6 +1448,7 @@ input,textarea,select{border-radius:12px}
   $('#chk').addEventListener('click', function(e){
     var b = e.target.closest('[data-goto]');
     if (!b) return;
+    if (b.dataset.goto === 'rooms') { showTab('rooms'); $('#r-pend').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     showTab(b.dataset.goto === 'extras' ? 'send' : 'book');
     if (b.dataset.goto === 'extras') { $('#exList').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     var c = S.customers.filter(function(x){ return x.id === b.dataset.goto; })[0];
