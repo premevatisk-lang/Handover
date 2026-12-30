@@ -440,7 +440,12 @@ input:disabled{opacity:.5;cursor:not-allowed}
   </section>
 
   </div><div class="pane" id="t-rooms" hidden><section aria-labelledby="h-rooms">
-    <div class="sec-h"><h2 id="h-rooms">สถานะห้อง</h2><p class="hint">เลือกพักต่อสำหรับห้องที่พักมาจากคืนก่อน กดเช็คอินห้องที่เข้าพักแล้ว ห้องที่ยังไม่เข้าพักเลือกในช่องยังไม่ได้เข้าพัก ที่เหลือคือห้องว่าง</p></div>
+    <div class="sec-h"><h2 id="h-rooms">สถานะห้อง</h2><p class="hint">เลือกตามลำดับ รายเดือน พักต่อ เช็คอิน แล้วยังไม่ได้เข้าพัก ห้องที่เลือกแล้วจะไม่ขึ้นในช่องถัดไป ที่เหลือคือห้องว่าง</p></div>
+    <div class="panel">
+      <div class="panel-h"><span class="dot mon"></span><h3>รายเดือน</h3><span class="count" id="c-mon">0</span></div>
+      <p class="hint">ไม่ต้องใส่ชื่อ ใส่แค่ทะเบียนรถ ห้องรายเดือนและทะเบียนจะคงอยู่เมื่อกดเริ่มกะใหม่</p>
+      <div id="r-mon"></div>
+    </div>
     <div class="panel">
       <div class="panel-h"><span class="dot stay"></span><h3>พักต่อ</h3><span class="count" id="c-stay">0</span></div>
       <div id="r-stay"></div>
@@ -452,11 +457,6 @@ input:disabled{opacity:.5;cursor:not-allowed}
     <div class="panel">
       <div class="panel-h"><span class="dot warn"></span><h3>ยังไม่ได้เข้าพัก</h3><span class="count" id="c-pend">0</span></div>
       <div id="r-pend"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-h"><span class="dot mon"></span><h3>รายเดือน</h3><span class="count" id="c-mon">0</span></div>
-      <p class="hint">ไม่ต้องใส่ชื่อ ใส่แค่ทะเบียนรถ ห้องรายเดือนและทะเบียนจะคงอยู่เมื่อกดเริ่มกะใหม่</p>
-      <div id="r-mon"></div>
     </div>
     <div class="panel">
       <div class="panel-h"><span class="dot vac"></span><h3>ว่าง</h3><span class="count" id="c-vac">0</span></div>
@@ -982,10 +982,13 @@ input:disabled{opacity:.5;cursor:not-allowed}
   function countState(v){ return ALL.filter(function(c){ return (S.rooms[c] || null) === v; }).length; }
   function renderRooms(){ keepView(renderRoomsRaw); }
   function renderRoomsRaw(){
-    fillRooms($('#r-in'), function(){ return true; }, 'in');
-    fillRooms($('#r-pend'), function(c){ return S.rooms[c] !== 'in'; }, 'pending');
-    fillRooms($('#r-stay'), function(c){ return S.rooms[c] !== 'in'; }, 'stay');
-    fillRooms($('#r-mon'), function(c){ return S.rooms[c] !== 'in'; }, 'monthly');
+    /* each panel hides rooms already taken by a panel above it */
+    var order = ['monthly', 'stay', 'in', 'pending'];
+    var open = function(k){ return function(c){ var i = order.indexOf(S.rooms[c]); return i < 0 || i >= order.indexOf(k); }; };
+    fillRooms($('#r-mon'), open('monthly'), 'monthly');
+    fillRooms($('#r-stay'), open('stay'), 'stay');
+    fillRooms($('#r-in'), open('in'), 'in');
+    fillRooms($('#r-pend'), open('pending'), 'pending');
     var pendCodes = ALL.filter(function(c){ return S.rooms[c] === 'pending'; });
     if (pendCodes.length) $('#r-pend').insertAdjacentHTML('beforeend', '<div class="names">' + pendCodes.map(pendHTML).join('') + '</div>');
     $('#r-in').insertAdjacentHTML('beforeend', plateHTML('in'));
@@ -1190,6 +1193,8 @@ input:disabled{opacity:.5;cursor:not-allowed}
     var pendR = ALL.filter(function(c){ return S.rooms[c] === 'pending'; });
     var stayR = ALL.filter(function(c){ return S.rooms[c] === 'stay'; });
     var vacR = ALL.filter(function(c){ return !S.rooms[c]; });
+    var monR = ALL.filter(function(c){ return S.rooms[c] === 'monthly'; });
+    L.push('📅 รายเดือน (' + monR.length + '): ' + (monR.map(plateTag).join(', ') || '-'));
     L.push('🔄 พักต่อ (' + stayR.length + '): ' + (stayR.map(plateTag).join(', ') || '-'));
     L.push('🔑 เช็คอิน (' + inR.length + '): ' + (inR.map(plateTag).join(', ') || '-'));
     if (!pendR.length) L.push('⏳ ยังไม่ได้เข้าพัก (0): -');
@@ -1206,8 +1211,6 @@ input:disabled{opacity:.5;cursor:not-allowed}
         L.push(line);
       });
     }
-    var monR = ALL.filter(function(c){ return S.rooms[c] === 'monthly'; });
-    L.push('📅 รายเดือน (' + monR.length + '): ' + (monR.map(plateTag).join(', ') || '-'));
     L.push('🟢 ว่าง (' + vacR.length + '): ' + (vacR.join(', ') || '-'));
     return L;
   }
@@ -1372,7 +1375,7 @@ input:disabled{opacity:.5;cursor:not-allowed}
     var mon = [].concat(GROUPS.B, GROUPS.A, GROUPS.C).filter(function(x){ return S.rooms[x] === 'monthly'; });
     var rest = function(g){ return g.filter(function(x){ return S.rooms[x] !== 'monthly'; }); };
     return '<div class="' + cls + '"><div class="gs-head"><b>สถานะห้องพัก · ส่งเวรยามกะดึก</b><span>วันที่ ' + todayStr + ' · ' + tm + ' น.</span></div>' +
-      '<p class="gs-sum">พักต่อ ' + c('stay') + ' · เช็คอิน ' + c('in') + ' · รอเข้าพัก ' + c('pending') + ' · รายเดือน ' + c('monthly') + ' · ว่าง ' + c(null) + '</p>' +
+      '<p class="gs-sum">รายเดือน ' + c('monthly') + ' · พักต่อ ' + c('stay') + ' · เช็คอิน ' + c('in') + ' · รอเข้าพัก ' + c('pending') + ' · ว่าง ' + c(null) + '</p>' +
       monthlyTable(mon) + floorTable('ชั้น 2 (B)', rest(GROUPS.B)) + floorTable('ชั้น 1 (A)', rest(GROUPS.A)) + floorTable('ห้อง C', rest(GROUPS.C)) +
       '<div class="gs-sign"><span>ผู้ส่งเวร: ' + esc(by) + '</span><span>ผู้รับเวร:</span></div></div>';
   }
@@ -1838,7 +1841,7 @@ input:disabled{opacity:.5;cursor:not-allowed}
     var win = function(c){ return '<span class="win ' + (S.rooms[c] || '') + '">' + c + '</span>'; };
     var floor = function(a){ return '<span class="floor">' + a.map(win).join('') + '</span>'; };
     var rows = function(a){ var h = ''; for (var i = 0; i < a.length; i += 5) h += floor(a.slice(i, i + 5)); return h; };
-    $('#house-art').innerHTML = '<span class="block main"><span class="fl-label">ชั้น 2 · B</span>' + rows(GROUPS.B) + '<span class="slab"></span><span class="fl-label">ชั้น 1 · A</span>' + rows(GROUPS.A) + '</span><span class="block annex"><span class="fl-label">ห้อง C</span>' + rows(GROUPS.C) + '</span>';
+    $('#house-art').innerHTML = '<span class="block main"><span class="fl-label">ชั้น 1 · A</span>' + rows(GROUPS.A) + '<span class="slab"></span><span class="fl-label">ชั้น 2 · B</span>' + rows(GROUPS.B) + '</span><span class="block annex"><span class="fl-label">ห้อง C</span>' + rows(GROUPS.C) + '</span>';
     var busy = countState('in') + countState('stay'), cap = 'มีผู้เข้าพัก ' + busy + ' ห้อง · รายเดือน ' + countState('monthly') + ' · รอเข้า ' + countState('pending') + ' · ว่าง ' + countState(null);
     $('#house-cap').textContent = cap;
     $('#house').setAttribute('aria-label', cap + ' แตะเพื่อดูสถานะห้อง');
