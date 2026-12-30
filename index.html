@@ -464,7 +464,7 @@ input:disabled{opacity:.5;cursor:not-allowed}
     </div>
     <div class="panel guard">
       <div class="panel-h"><h3>ส่งเวรให้ยามกะดึก</h3></div>
-      <p class="hint">ตารางแยกชั้น พิมพ์เป็นกระดาษแนวตั้ง มีชื่อ เบอร์ และทะเบียนเฉพาะห้องที่ยังไม่เข้าพัก ส่วนห้องที่พักอยู่และห้องรายเดือนมีเฉพาะทะเบียน</p>
+      <p class="hint">ตารางแยกตามสถานะห้อง พิมพ์เป็นกระดาษแนวตั้ง มีชื่อ เบอร์ และทะเบียนเฉพาะห้องที่ยังไม่เข้าพัก ส่วนห้องที่พักอยู่และห้องรายเดือนมีเฉพาะทะเบียน</p>
       <div class="gs-wrap" id="guardPreview"></div>
       <button type="button" class="btn primary" id="printGuard">พิมพ์ตารางส่งเวร</button>
       <p class="hint">กดแล้วเลือกเครื่องพิมพ์ หรือเลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์ได้</p>
@@ -1352,31 +1352,34 @@ input:disabled{opacity:.5;cursor:not-allowed}
   }
   /* ---------- night guard sheet (printed, portrait, one table per floor) ---------- */
   var STATUS_TXT = { stay: 'พักต่อ', 'in': 'เช็คอิน', pending: 'รอเข้าพัก', monthly: 'รายเดือน' };
-  function guardRow(code){
-    var st = S.rooms[code] || '', pend = st === 'pending', card = pend && !!S.cards[code];
-    var n = String(S.names[code] || '').trim(), ph = String(S.phones[code] || '').trim(), pl = String(S.plates[code] || '').trim();
-    var cells = [pend ? n : '', pend && !card ? ph : '', st && !card ? pl : ''];
-    return '<tr class="' + (st || 'vac') + '"><td class="rm">' + code + '</td><td class="gst">' + (STATUS_TXT[st] || 'ว่าง') + '</td>' +
-      cells.map(function(v){ return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>';
-  }
-  function floorTable(title, codes){
+  /* one table per status, in the same order as the room screen */
+  function plateTable(st, codes){
     if (!codes.length) return '';
-    return '<table class="ft"><colgroup><col style="width:11%"><col style="width:17%"><col style="width:22%"><col style="width:22%"><col style="width:28%"></colgroup><thead><tr class="flh"><th colspan="5">' + title + '</th></tr><tr class="ch"><th>ห้อง</th><th>สถานะ</th><th>ชื่อ</th><th>เบอร์</th><th>ทะเบียนรถ</th></tr></thead><tbody>' + codes.map(guardRow).join('') + '</tbody></table>';
-  }
-  function monthlyTable(codes){
     var cell = function(code){ return code ? '<td class="rm">' + code + '</td><td>' + esc(String(S.plates[code] || '').trim()) + '</td>' : '<td></td><td></td>'; };
     var rows = '';
-    for (var i = 0; i < codes.length; i += 2) rows += '<tr class="monthly">' + cell(codes[i]) + cell(codes[i + 1]) + '</tr>';
-    if (!rows) rows = '<tr class="vac"><td colspan="4">ไม่มีห้องรายเดือน</td></tr>';
-    return '<table class="mt"><colgroup><col style="width:12%"><col style="width:38%"><col style="width:12%"><col style="width:38%"></colgroup><thead><tr class="flh"><th colspan="4">รายเดือน (' + codes.length + ' ห้อง)</th></tr><tr class="ch"><th>ห้อง</th><th>ทะเบียนรถ</th><th>ห้อง</th><th>ทะเบียนรถ</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    for (var i = 0; i < codes.length; i += 2) rows += '<tr class="' + st + '">' + cell(codes[i]) + cell(codes[i + 1]) + '</tr>';
+    return '<table class="mt"><colgroup><col style="width:12%"><col style="width:38%"><col style="width:12%"><col style="width:38%"></colgroup><thead><tr class="flh"><th colspan="4">' + STATUS_TXT[st] + ' (' + codes.length + ' ห้อง)</th></tr><tr class="ch"><th>ห้อง</th><th>ทะเบียนรถ</th><th>ห้อง</th><th>ทะเบียนรถ</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  /* name and phone exist only for rooms not yet checked in */
+  function pendTable(codes){
+    if (!codes.length) return '';
+    var rows = codes.map(function(code){
+      var card = !!S.cards[code];
+      var cells = [S.names[code], card ? '' : S.phones[code], card ? '' : S.plates[code]];
+      return '<tr class="pending"><td class="rm">' + code + '</td>' + cells.map(function(v){ return '<td>' + esc(String(v || '').trim()) + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    return '<table class="ft"><colgroup><col style="width:12%"><col style="width:34%"><col style="width:24%"><col style="width:30%"></colgroup><thead><tr class="flh"><th colspan="4">ยังไม่ได้เข้าพัก (' + codes.length + ' ห้อง)</th></tr><tr class="ch"><th>ห้อง</th><th>ชื่อ</th><th>เบอร์</th><th>ทะเบียนรถ</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  function vacTable(codes){
+    if (!codes.length) return '';
+    return '<table class="ft"><thead><tr class="flh"><th>ว่าง (' + codes.length + ' ห้อง)</th></tr></thead><tbody><tr class="vac"><td>' + codes.join(', ') + '</td></tr></tbody></table>';
   }
   function guardHTML(cls){
     var d = new Date(), tm = pad(d.getHours()) + ':' + pad(d.getMinutes()), c = function(k){ return countState(k); }, by = String(S.by || '').trim();
-    var mon = [].concat(GROUPS.B, GROUPS.A, GROUPS.C).filter(function(x){ return S.rooms[x] === 'monthly'; });
-    var rest = function(g){ return g.filter(function(x){ return S.rooms[x] !== 'monthly'; }); };
+    var of = function(st){ return ALL.filter(function(x){ return (S.rooms[x] || '') === st; }); };
     return '<div class="' + cls + '"><div class="gs-head"><b>สถานะห้องพัก · ส่งเวรยามกะดึก</b><span>วันที่ ' + todayStr + ' · ' + tm + ' น.</span></div>' +
       '<p class="gs-sum">รายเดือน ' + c('monthly') + ' · พักต่อ ' + c('stay') + ' · เช็คอิน ' + c('in') + ' · รอเข้าพัก ' + c('pending') + ' · ว่าง ' + c(null) + '</p>' +
-      monthlyTable(mon) + floorTable('ชั้น 2 (B)', rest(GROUPS.B)) + floorTable('ชั้น 1 (A)', rest(GROUPS.A)) + floorTable('ห้อง C', rest(GROUPS.C)) +
+      plateTable('monthly', of('monthly')) + plateTable('stay', of('stay')) + plateTable('in', of('in')) + pendTable(of('pending')) + vacTable(of('')) +
       '<div class="gs-sign"><span>ผู้ส่งเวร: ' + esc(by) + '</span><span>ผู้รับเวร:</span></div></div>';
   }
   function renderGuardSheet(){
