@@ -465,7 +465,7 @@ input:disabled{opacity:.5;cursor:not-allowed}
     </div>
     <div class="panel guard">
       <div class="panel-h"><h3>ส่งเวรให้ยามกะดึก</h3></div>
-      <p class="hint">ตารางแยกตามสถานะห้อง พิมพ์เป็นกระดาษแนวตั้ง มีชื่อ เบอร์ และทะเบียนเฉพาะห้องที่ยังไม่เข้าพัก ส่วนห้องที่พักอยู่และห้องรายเดือนมีเฉพาะทะเบียน</p>
+      <p class="hint">ตารางแยกตามสถานะห้อง พิมพ์เป็นกระดาษแนวตั้ง ห้องที่ยังไม่เข้าพักและห้องว่างมีช่องชื่อ เบอร์ และทะเบียน ส่วนห้องที่พักอยู่และห้องรายเดือนมีเฉพาะทะเบียน</p>
       <div class="gs-wrap" id="guardPreview"></div>
       <button type="button" class="btn primary" id="printGuard">พิมพ์ตารางส่งเวร</button>
       <p class="hint">กดแล้วเลือกเครื่องพิมพ์ หรือเลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์ได้</p>
@@ -1371,9 +1371,11 @@ input:disabled{opacity:.5;cursor:not-allowed}
     }).join('');
     return '<table class="ft"><colgroup><col style="width:12%"><col style="width:34%"><col style="width:24%"><col style="width:30%"></colgroup><thead><tr class="flh"><th colspan="4">ยังไม่ได้เข้าพัก (' + codes.length + ' ห้อง)</th></tr><tr class="ch"><th>ห้อง</th><th>ชื่อ</th><th>เบอร์</th><th>ทะเบียนรถ</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
+  /* blank cells so the guard can write in walk-in guests */
   function vacTable(codes){
     if (!codes.length) return '';
-    return '<table class="ft"><thead><tr class="flh"><th>ว่าง (' + codes.length + ' ห้อง)</th></tr></thead><tbody><tr class="vac"><td>' + codes.join(', ') + '</td></tr></tbody></table>';
+    var rows = codes.map(function(code){ return '<tr class="vac"><td class="rm">' + code + '</td><td></td><td></td><td></td></tr>'; }).join('');
+    return '<table class="ft"><colgroup><col style="width:12%"><col style="width:34%"><col style="width:24%"><col style="width:30%"></colgroup><thead><tr class="flh"><th colspan="4">ว่าง (' + codes.length + ' ห้อง)</th></tr><tr class="ch"><th>ห้อง</th><th>ชื่อ</th><th>เบอร์</th><th>ทะเบียนรถ</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
   function guardHTML(cls){
     var d = new Date(), tm = pad(d.getHours()) + ':' + pad(d.getMinutes()), c = function(k){ return countState(k); }, by = String(S.by || '').trim();
