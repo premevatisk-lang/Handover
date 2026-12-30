@@ -281,7 +281,7 @@ h1,h2,h3,.tabs button,.total b{font-family:var(--font-head);font-weight:500}
 .hero .hbtns>.btn,.hero details.tools>summary{color:var(--on-sky);border-color:rgba(255,255,255,.4);border-radius:999px;font-size:14px}
 .hero .btn.armed{background:var(--warn);color:var(--warn-fg)}
 .menu{color:var(--fg)}
-.house{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin-top:16px}
+.house{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:16px}
 .block{background:var(--wall);border-top:8px solid var(--roof);border-radius:10px 10px 0 0;padding:8px 8px 6px;display:grid;gap:5px;min-width:0}
 .block.main{flex:0 1 auto}
 .floor{display:flex;justify-content:center;gap:4px}
@@ -289,7 +289,7 @@ h1,h2,h3,.tabs button,.total b{font-family:var(--font-head);font-weight:500}
 .fl-label{display:block;font:600 12px var(--font-body);color:var(--lamp-ink);padding-left:2px}
 .slab{display:block;height:6px;margin:3px -8px 1px;background:var(--roof)}
 .win{flex:none;width:var(--w);height:calc(var(--w)*.85);border-radius:10px 10px 4px 4px;background:var(--dark-win);color:#FFFFFF;font:600 clamp(11px,3.3vw,15px)/calc(var(--w)*.85) var(--font-mono);text-align:center}
-.block.annex{flex:none}.annex .floor{flex-direction:column}
+.block.annex{flex:none}
 .win.in,.win.stay{background:var(--lamp);color:var(--lamp-ink);box-shadow:0 0 10px var(--lamp)}
 .win.pending{background:var(--dark-win);box-shadow:inset 0 0 0 2px var(--lamp);color:var(--lamp)}
 .house-btn{display:block;width:100%;border:0;background:none;padding:0;color:inherit;font-size:13px}
@@ -330,6 +330,48 @@ input,textarea,select{border-radius:12px}
 .pcode{min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;font:600 14px var(--font-mono);background:var(--sky);color:var(--sky-fg)}
 .pcode.k-in{background:var(--ok);color:var(--ok-fg)}
 input:disabled{opacity:.5;cursor:not-allowed}
+.legend i.mon{background:var(--mon)}
+:root{--mon:#8ED3EA;--mon-ink:#0E2A38}
+.win.monthly{background:var(--mon);color:var(--mon-ink);box-shadow:0 0 10px var(--mon)}
+.dot.mon{background:var(--mon)}
+.room[aria-pressed="true"].k-monthly{background:var(--mon);border-color:var(--mon);color:var(--mon-ink)}
+.pcode.k-monthly{background:var(--mon);color:var(--mon-ink)}
+.gs-wrap{overflow-x:auto}
+.gs{min-width:0;font-size:12.5px;line-height:1.4}
+.gs-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-bottom:4px}
+.gs-sum{margin:0 0 10px;font-weight:600}
+.gs table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:12px}
+.gs th,.gs td{border:1px solid var(--line);padding:5px 5px;text-align:left;overflow-wrap:anywhere}
+.gs .flh th{background:var(--sky1);color:var(--on-sky);font-size:14px}
+.gs .ch th{background:var(--surface-2);font-size:12px}
+.gs th:nth-child(1),.gs td:nth-child(1){width:11%}
+.gs th:nth-child(2),.gs td:nth-child(2){width:17%}
+.gs th:nth-child(3),.gs td:nth-child(3){width:22%}
+.gs th:nth-child(4),.gs td:nth-child(4){width:22%}
+.gs td.rm{font:600 13px var(--font-mono)}
+.gs tr.vac td{color:var(--muted)}
+.gs-sign{display:flex;justify-content:space-between;gap:12px;margin-top:8px}
+.gv tr.in td.gst{background:color-mix(in srgb,var(--ok) 28%,var(--surface))}
+.gv tr.stay td.gst{background:color-mix(in srgb,var(--sky) 28%,var(--surface))}
+.gv tr.pending td.gst{background:color-mix(in srgb,var(--warn) 28%,var(--surface))}
+.gv tr.monthly td.gst{background:color-mix(in srgb,var(--mon) 45%,var(--surface))}
+#printArea{display:none}
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  html,body{background:#fff!important;color:#000!important}
+  body{padding:0!important}
+  .wrap,.bar{display:none!important}
+  #printArea{display:block}
+  .gp{min-width:0;font-size:10pt;line-height:1.25;color:#000}
+  .gp .gs-head{font-size:13pt;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:6px}
+  .gp table{break-inside:avoid;margin-bottom:5mm}
+  .gp th,.gp td{border:1px solid #000;padding:1.5px 5px;color:#000;background:#fff}
+  .gp .flh th{background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .gp .ch th{background:#ddd;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .gp tr.vac td{color:#666}
+  .gp td.gst{font-weight:600}
+  .gp .gs-sign{margin-top:8mm;font-size:11pt}
+}
 </style>
 
 
@@ -354,7 +396,7 @@ input:disabled{opacity:.5;cursor:not-allowed}
       </details>
       <button type="button" class="btn ghost" id="reset">เริ่มกะใหม่</button>
     </div>
-  </header><button type="button" class="house-btn" id="house"><span class="house" id="house-art" aria-hidden="true"></span><span class="cap" id="house-cap"></span><span class="legend" aria-hidden="true"><span><i class="on"></i>มีผู้เข้าพัก</span><span><i class="wait"></i>รอเข้าพัก</span><span><i></i>ว่าง</span></span></button></div>
+  </header><button type="button" class="house-btn" id="house"><span class="house" id="house-art" aria-hidden="true"></span><span class="cap" id="house-cap"></span><span class="legend" aria-hidden="true"><span><i class="on"></i>มีผู้เข้าพัก</span><span><i class="wait"></i>รอเข้าพัก</span><span><i class="mon"></i>รายเดือน</span><span><i></i>ว่าง</span></span></button></div>
 
   <div class="stats" id="stats" aria-label="สรุปด่วน"></div>
 
@@ -412,14 +454,20 @@ input:disabled{opacity:.5;cursor:not-allowed}
       <div id="r-pend"></div>
     </div>
     <div class="panel">
+      <div class="panel-h"><span class="dot mon"></span><h3>รายเดือน</h3><span class="count" id="c-mon">0</span></div>
+      <p class="hint">ไม่ต้องใส่ชื่อ ใส่แค่ทะเบียนรถ ห้องรายเดือนและทะเบียนจะคงอยู่เมื่อกดเริ่มกะใหม่</p>
+      <div id="r-mon"></div>
+    </div>
+    <div class="panel">
       <div class="panel-h"><span class="dot vac"></span><h3>ว่าง</h3><span class="count" id="c-vac">0</span></div>
       <div id="r-vac"></div>
     </div>
-    <div class="panel">
-      <div class="panel-h"><h3>ส่งให้ยามกะดึก</h3></div>
-      <p class="hint">มีเฉพาะชื่อ เบอร์ และทะเบียนที่ใส่ไว้ในห้องที่ยังไม่ได้เข้าพัก กับทะเบียนของห้องที่พักอยู่ ไม่มีชื่อลูกค้าที่จองห้อง</p>
-      <textarea id="outRooms" aria-label="ข้อความสถานะห้อง" rows="8"></textarea>
-      <button type="button" class="btn primary" id="copyRooms">คัดลอกสถานะห้อง</button>
+    <div class="panel guard">
+      <div class="panel-h"><h3>ส่งเวรให้ยามกะดึก</h3></div>
+      <p class="hint">ตารางแยกชั้น พิมพ์เป็นกระดาษแนวตั้ง มีชื่อ เบอร์ และทะเบียนเฉพาะห้องที่ยังไม่เข้าพัก ส่วนห้องที่พักอยู่และห้องรายเดือนมีเฉพาะทะเบียน</p>
+      <div class="gs-wrap" id="guardPreview"></div>
+      <button type="button" class="btn primary" id="printGuard">พิมพ์ตารางส่งเวร</button>
+      <p class="hint">กดแล้วเลือกเครื่องพิมพ์ หรือเลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์ได้</p>
     </div>
   </section>
 
@@ -467,6 +515,8 @@ input:disabled{opacity:.5;cursor:not-allowed}
   <div class="editor" id="p-edit" hidden></div>
 </section></div></div>
 
+<div id="printArea" aria-hidden="true"></div>
+
 <div class="bar">
   <div class="bar-in">
     <span id="msg" role="status" aria-live="polite"></span>
@@ -481,7 +531,7 @@ input:disabled{opacity:.5;cursor:not-allowed}
   var KEY = 'hotel-handover-v1';
   var uid = function(){ return Math.random().toString(36).slice(2, 8); };
   var range = function(a, b){ var r = []; for (var i = a; i <= b; i++) r.push(i); return r; };
-  var GROUPS = { A: range(1,10).map(function(n){return 'A'+n;}), B: range(6,10).map(function(n){return 'B'+n;}), C: [6,7].map(function(n){return 'C'+n;}) };
+  var GROUPS = { A: range(1,10).map(function(n){return 'A'+n;}), B: range(2,10).map(function(n){return 'B'+n;}), C: range(1,10).map(function(n){return 'C'+n;}) };
   var ALL = [].concat(GROUPS.A, GROUPS.B, GROUPS.C);
   var BANKS = ['กสิกรไทย','ไทยพาณิชย์','กรุงเทพ','กรุงไทย','กรุงศรี','ทีทีบี','ออมสิน','อื่นๆ'];
 
@@ -935,16 +985,19 @@ input:disabled{opacity:.5;cursor:not-allowed}
     fillRooms($('#r-in'), function(){ return true; }, 'in');
     fillRooms($('#r-pend'), function(c){ return S.rooms[c] !== 'in'; }, 'pending');
     fillRooms($('#r-stay'), function(c){ return S.rooms[c] !== 'in'; }, 'stay');
+    fillRooms($('#r-mon'), function(c){ return S.rooms[c] !== 'in'; }, 'monthly');
     var pendCodes = ALL.filter(function(c){ return S.rooms[c] === 'pending'; });
     if (pendCodes.length) $('#r-pend').insertAdjacentHTML('beforeend', '<div class="names">' + pendCodes.map(pendHTML).join('') + '</div>');
     $('#r-in').insertAdjacentHTML('beforeend', plateHTML('in'));
     $('#r-stay').insertAdjacentHTML('beforeend', plateHTML('stay'));
+    $('#r-mon').insertAdjacentHTML('beforeend', plateHTML('monthly'));
     updatePlateHints();
     fillRooms($('#r-vac'), function(c){ return !S.rooms[c]; }, null);
     $('#c-in').textContent = countState('in');
     $('#c-pend').textContent = countState('pending');
     $('#c-stay').textContent = countState('stay');
     $('#c-vac').textContent = countState(null);
+    $('#c-mon').textContent = countState('monthly');
   }
   function pendHTML(code){
     var card = !!S.cards[code], dis = card ? ' disabled' : '';
@@ -962,7 +1015,7 @@ input:disabled{opacity:.5;cursor:not-allowed}
     }).join('') + '<p class="hint" id="pm-' + kind + '" hidden></p></div>';
   }
   function updatePlateHints(){
-    ['in', 'stay'].forEach(function(k){
+    ['in', 'stay', 'monthly'].forEach(function(k){
       var el = document.getElementById('pm-' + k);
       if (!el) return;
       var n = ALL.filter(function(c){ return S.rooms[c] === k && !String(S.plates[c] || '').trim(); }).length;
@@ -976,7 +1029,7 @@ input:disabled{opacity:.5;cursor:not-allowed}
     else return;
     commit(); updatePlateHints();
   }
-  ['#r-pend', '#r-in', '#r-stay'].forEach(function(s){ $(s).addEventListener('input', onRoomField); });
+  ['#r-pend', '#r-in', '#r-stay', '#r-mon'].forEach(function(s){ $(s).addEventListener('input', onRoomField); });
   $('#r-pend').addEventListener('click', function(e){
     var b = e.target.closest('button[data-card]');
     if (!b) return;
@@ -994,6 +1047,7 @@ input:disabled{opacity:.5;cursor:not-allowed}
   $('#r-in').addEventListener('click', onRoomClick);
   $('#r-pend').addEventListener('click', onRoomClick);
   $('#r-stay').addEventListener('click', onRoomClick);
+  $('#r-mon').addEventListener('click', onRoomClick);
   $('#r-pend').addEventListener('input', function(e){
     var code = e.target.dataset && e.target.dataset.name;
     if (code) { S.names[code] = e.target.value; commit(); }
@@ -1152,6 +1206,8 @@ input:disabled{opacity:.5;cursor:not-allowed}
         L.push(line);
       });
     }
+    var monR = ALL.filter(function(c){ return S.rooms[c] === 'monthly'; });
+    L.push('📅 รายเดือน (' + monR.length + '): ' + (monR.map(plateTag).join(', ') || '-'));
     L.push('🟢 ว่าง (' + vacR.length + '): ' + (vacR.join(', ') || '-'));
     return L;
   }
@@ -1291,14 +1347,46 @@ input:disabled{opacity:.5;cursor:not-allowed}
     if (String(S.note || '').trim()) { L.push(''); L.push('📝 เพิ่มเติม:'); L.push(S.note.trim()); }
     return L.join('\n');
   }
-  var out = $('#out'), outRooms = $('#outRooms');
+  /* ---------- night guard sheet (printed, portrait, one table per floor) ---------- */
+  var STATUS_TXT = { stay: 'พักต่อ', 'in': 'เช็คอิน', pending: 'รอเข้าพัก', monthly: 'รายเดือน' };
+  function guardRow(code){
+    var st = S.rooms[code] || '', pend = st === 'pending', card = pend && !!S.cards[code];
+    var n = String(S.names[code] || '').trim(), ph = String(S.phones[code] || '').trim(), pl = String(S.plates[code] || '').trim();
+    var cells = [pend ? n : '', pend && !card ? ph : '', st && !card ? pl : ''];
+    return '<tr class="' + (st || 'vac') + '"><td class="rm">' + code + '</td><td class="gst">' + (STATUS_TXT[st] || 'ว่าง') + '</td>' +
+      cells.map(function(v){ return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>';
+  }
+  function floorTable(title, codes){
+    if (!codes.length) return '';
+    return '<table class="ft"><colgroup><col style="width:11%"><col style="width:17%"><col style="width:22%"><col style="width:22%"><col style="width:28%"></colgroup><thead><tr class="flh"><th colspan="5">' + title + '</th></tr><tr class="ch"><th>ห้อง</th><th>สถานะ</th><th>ชื่อ</th><th>เบอร์</th><th>ทะเบียนรถ</th></tr></thead><tbody>' + codes.map(guardRow).join('') + '</tbody></table>';
+  }
+  function monthlyTable(codes){
+    var cell = function(code){ return code ? '<td class="rm">' + code + '</td><td>' + esc(String(S.plates[code] || '').trim()) + '</td>' : '<td></td><td></td>'; };
+    var rows = '';
+    for (var i = 0; i < codes.length; i += 2) rows += '<tr class="monthly">' + cell(codes[i]) + cell(codes[i + 1]) + '</tr>';
+    if (!rows) rows = '<tr class="vac"><td colspan="4">ไม่มีห้องรายเดือน</td></tr>';
+    return '<table class="mt"><colgroup><col style="width:12%"><col style="width:38%"><col style="width:12%"><col style="width:38%"></colgroup><thead><tr class="flh"><th colspan="4">รายเดือน (' + codes.length + ' ห้อง)</th></tr><tr class="ch"><th>ห้อง</th><th>ทะเบียนรถ</th><th>ห้อง</th><th>ทะเบียนรถ</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  function guardHTML(cls){
+    var d = new Date(), tm = pad(d.getHours()) + ':' + pad(d.getMinutes()), c = function(k){ return countState(k); }, by = String(S.by || '').trim();
+    var mon = [].concat(GROUPS.B, GROUPS.A, GROUPS.C).filter(function(x){ return S.rooms[x] === 'monthly'; });
+    var rest = function(g){ return g.filter(function(x){ return S.rooms[x] !== 'monthly'; }); };
+    return '<div class="' + cls + '"><div class="gs-head"><b>สถานะห้องพัก · ส่งเวรยามกะดึก</b><span>วันที่ ' + todayStr + ' · ' + tm + ' น.</span></div>' +
+      '<p class="gs-sum">พักต่อ ' + c('stay') + ' · เช็คอิน ' + c('in') + ' · รอเข้าพัก ' + c('pending') + ' · รายเดือน ' + c('monthly') + ' · ว่าง ' + c(null) + '</p>' +
+      monthlyTable(mon) + floorTable('ชั้น 2 (B)', rest(GROUPS.B)) + floorTable('ชั้น 1 (A)', rest(GROUPS.A)) + floorTable('ห้อง C', rest(GROUPS.C)) +
+      '<div class="gs-sign"><span>ผู้ส่งเวร: ' + esc(by) + '</span><span>ผู้รับเวร:</span></div></div>';
+  }
+  function renderGuardSheet(){
+    var p = $('#guardPreview'), a = $('#printArea');
+    if (p) p.innerHTML = guardHTML('gs gv');
+    if (a) a.innerHTML = guardHTML('gs gp');
+  }
+  var out = $('#out');
   function updateOut(){
     var t = buildText();
     out.value = t;
     out.rows = Math.min(32, t.split('\n').length + 1);
-    var r = buildRooms();
-    outRooms.value = r;
-    outRooms.rows = r.split('\n').length + 1;
+    renderGuardSheet();
     updateTrSum();
     updateGuestList();
     S.customers.forEach(updateWarn);
@@ -1513,7 +1601,11 @@ input:disabled{opacity:.5;cursor:not-allowed}
     };
     r.readAsText(f); e.target.value = '';
   });
-  $('#copyRooms').addEventListener('click', function(e){ copyFrom(outRooms, e.currentTarget, 'rooms'); });
+  $('#printGuard').addEventListener('click', function(){
+    renderGuardSheet();
+    try { window.print(); } catch (e) { flash('พิมพ์จากปุ่มไม่ได้ ลองกด Ctrl + P'); }
+  });
+  window.addEventListener('beforeprint', renderGuardSheet);
 
   /* ---------- reset ---------- */
   var resetBtn = $('#reset');
@@ -1525,7 +1617,9 @@ input:disabled{opacity:.5;cursor:not-allowed}
     }
     delete resetBtn.dataset.armed; resetBtn.textContent = 'เริ่มกะใหม่'; resetBtn.classList.remove('armed');
     snapPrev();
+    var mon = {}; ALL.forEach(function(c){ if (S.rooms[c] === 'monthly') mon[c] = S.plates[c] || ''; });
     var rt = S.roomTypes, bk = S.banks, by = S.by, bkg = S.bookings, hst = S.history; S = freshState(); S.roomTypes = rt; S.banks = bk; S.by = by; S.bookings = bkg; S.history = hst;
+    Object.keys(mon).forEach(function(c){ S.rooms[c] = 'monthly'; S.plates[c] = mon[c]; });
     renderAll(); save();
     flash('ล้างข้อมูลแล้ว');
   });
@@ -1743,8 +1837,9 @@ input:disabled{opacity:.5;cursor:not-allowed}
   function renderHouse(){
     var win = function(c){ return '<span class="win ' + (S.rooms[c] || '') + '">' + c + '</span>'; };
     var floor = function(a){ return '<span class="floor">' + a.map(win).join('') + '</span>'; };
-    $('#house-art').innerHTML = '<span class="block main">' + '<span class="fl-label">ชั้น 2 · B</span>' + floor(GROUPS.B) + '<span class="slab"></span><span class="fl-label">ชั้น 1 · A</span>' + floor(GROUPS.A.slice(0, 5)) + floor(GROUPS.A.slice(5)) + '</span><span class="block annex">' + floor(GROUPS.C) + '</span>';
-    var busy = countState('in') + countState('stay'), cap = 'มีผู้เข้าพัก ' + busy + ' ห้อง · รอเข้า ' + countState('pending') + ' · ว่าง ' + countState(null);
+    var rows = function(a){ var h = ''; for (var i = 0; i < a.length; i += 5) h += floor(a.slice(i, i + 5)); return h; };
+    $('#house-art').innerHTML = '<span class="block main"><span class="fl-label">ชั้น 2 · B</span>' + rows(GROUPS.B) + '<span class="slab"></span><span class="fl-label">ชั้น 1 · A</span>' + rows(GROUPS.A) + '</span><span class="block annex"><span class="fl-label">ห้อง C</span>' + rows(GROUPS.C) + '</span>';
+    var busy = countState('in') + countState('stay'), cap = 'มีผู้เข้าพัก ' + busy + ' ห้อง · รายเดือน ' + countState('monthly') + ' · รอเข้า ' + countState('pending') + ' · ว่าง ' + countState(null);
     $('#house-cap').textContent = cap;
     $('#house').setAttribute('aria-label', cap + ' แตะเพื่อดูสถานะห้อง');
   }
